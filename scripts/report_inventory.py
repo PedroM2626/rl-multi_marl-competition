@@ -61,12 +61,13 @@ GROUPS = [
          "results/baseline_symmetric/"),
     ),
     (
-        "docs/11 item 16",
-        "What `scripts/run_item16_campaign.sh` and `scripts/run_remedy_readout.sh` measured: the v3 checkpoints "
-        "on the round-robin (`cross_arena/v3_blocks.*`, its fifty run directories under "
-        "`cross_arena_v3_blocks/`), the random and the scripted scale ([§ 8.14](08_results.md#v3-pools)); the "
-        "two slot remedies one key at a time on the JAX runtime; and the same checkpoints re-read with the "
-        "key flipped in the evaluation only (`readout_remedies/`, [§ 8.14](08_results.md#which-remedy)).",
+        "docs/11 items 16 and 17",
+        "What `scripts/run_item16_campaign.sh`, `scripts/run_remedy_readout.sh` and `scripts/analyse_spread.py` "
+        "measured: the v3 checkpoints on the round-robin (`cross_arena/v3_blocks.*`, its fifty run directories "
+        "under `cross_arena_v3_blocks/`), the random and the scripted scale ([§ 8.14](08_results.md#v3-pools)); the "
+        "two slot remedies one key at a time on the JAX runtime; the re-reading of the JAX and published "
+        "PyTorch checkpoints under flipped and cycled readouts (`readout_remedies/`, [§ 8.14](08_results.md#which-remedy)); "
+        "and the finite-match binomial vs training variance decomposition (`results/readout_remedies/spread_analysis.json`).",
         ("results/cross_arena/v3_blocks.csv", "results/cross_arena/v3_blocks.json",
          "results/cross_arena_v3_blocks/", "results/absolute_v3/", "results/scripted_v3/",
          "results/ablation_jax_spawn_cycle/", "results/ablation_jax_symmetric/", "results/readout_remedies/"),

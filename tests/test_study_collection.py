@@ -134,6 +134,22 @@ def test_read_metrics_types_the_seed_as_an_int(tmp_path: Path) -> None:
     assert rows[0]["experiment"] == "exp1"
 
 
+def test_read_metrics_handles_empty_fields_from_versioned_evaluations(tmp_path: Path) -> None:
+    """A-57: versioned sets lack run_summary.json, leaving training columns empty."""
+    import math
+
+    with (tmp_path / "per_seed_metrics.csv").open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=["experiment", "paradigm", "team", "seed",
+                                                    "eval_win_rate", "train_seconds"])
+        writer.writeheader()
+        writer.writerows([{"experiment": "exp1", "paradigm": "CTE", "team": "Team 1",
+                           "seed": "1", "eval_win_rate": "0.33", "train_seconds": ""}])
+    rows = report_study.read_metrics(tmp_path)
+    assert rows[0]["seed"] == 1
+    assert rows[0]["eval_win_rate"] == pytest.approx(0.33)
+    assert math.isnan(rows[0]["train_seconds"])
+
+
 def test_shots_are_priced_per_second_of_alive_life() -> None:
     """The normalisation behind the study's firing-volume column: three agents, each alive `mean_survival`."""
     assert report_study.shots_per_alive_second(60.0, 20.0) == pytest.approx(1.0)

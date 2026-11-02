@@ -1,0 +1,708 @@
+{
+  "decomposition": [
+    {
+      "results_dir": "results/study",
+      "matches_per_replicate": 150,
+      "arms": {
+        "exp1 CTDE": {
+          "replicates": 10,
+          "sd_observed": 0.1866,
+          "sd_binomial": 0.0354,
+          "sd_beyond_binomial": 0.1832,
+          "share_of_variance_beyond_binomial": 0.964
+        },
+        "exp1 CTE": {
+          "replicates": 10,
+          "sd_observed": 0.1219,
+          "sd_binomial": 0.0342,
+          "sd_beyond_binomial": 0.117,
+          "share_of_variance_beyond_binomial": 0.921
+        },
+        "exp1 DTE": {
+          "replicates": 10,
+          "sd_observed": 0.1913,
+          "sd_binomial": 0.0368,
+          "sd_beyond_binomial": 0.1877,
+          "share_of_variance_beyond_binomial": 0.963
+        },
+        "exp2 CTDE-CAC": {
+          "replicates": 10,
+          "sd_observed": 0.1817,
+          "sd_binomial": 0.0339,
+          "sd_beyond_binomial": 0.1785,
+          "share_of_variance_beyond_binomial": 0.965
+        },
+        "exp2 CTDE-Comm": {
+          "replicates": 10,
+          "sd_observed": 0.2182,
+          "sd_binomial": 0.0345,
+          "sd_beyond_binomial": 0.2155,
+          "share_of_variance_beyond_binomial": 0.975
+        },
+        "exp2 CTDE-VD": {
+          "replicates": 10,
+          "sd_observed": 0.1711,
+          "sd_binomial": 0.0371,
+          "sd_beyond_binomial": 0.167,
+          "share_of_variance_beyond_binomial": 0.953
+        }
+      },
+      "mean_sd_observed": 0.1785,
+      "mean_sd_beyond_binomial": 0.1748,
+      "mean_share_beyond_binomial": 0.957
+    },
+    {
+      "results_dir": "results/readout_remedies/study_committed",
+      "matches_per_replicate": 150,
+      "arms": {
+        "exp1 CTDE": {
+          "replicates": 10,
+          "sd_observed": 0.1866,
+          "sd_binomial": 0.0354,
+          "sd_beyond_binomial": 0.1832,
+          "share_of_variance_beyond_binomial": 0.964
+        },
+        "exp1 CTE": {
+          "replicates": 10,
+          "sd_observed": 0.1223,
+          "sd_binomial": 0.0343,
+          "sd_beyond_binomial": 0.1174,
+          "share_of_variance_beyond_binomial": 0.922
+        },
+        "exp1 DTE": {
+          "replicates": 10,
+          "sd_observed": 0.1901,
+          "sd_binomial": 0.0368,
+          "sd_beyond_binomial": 0.1866,
+          "share_of_variance_beyond_binomial": 0.963
+        },
+        "exp2 CTDE-CAC": {
+          "replicates": 10,
+          "sd_observed": 0.1813,
+          "sd_binomial": 0.034,
+          "sd_beyond_binomial": 0.178,
+          "share_of_variance_beyond_binomial": 0.965
+        },
+        "exp2 CTDE-Comm": {
+          "replicates": 10,
+          "sd_observed": 0.2193,
+          "sd_binomial": 0.0344,
+          "sd_beyond_binomial": 0.2166,
+          "share_of_variance_beyond_binomial": 0.975
+        },
+        "exp2 CTDE-VD": {
+          "replicates": 10,
+          "sd_observed": 0.1703,
+          "sd_binomial": 0.0371,
+          "sd_beyond_binomial": 0.1662,
+          "share_of_variance_beyond_binomial": 0.953
+        }
+      },
+      "mean_sd_observed": 0.1783,
+      "mean_sd_beyond_binomial": 0.1747,
+      "mean_share_beyond_binomial": 0.957
+    },
+    {
+      "results_dir": "results/readout_remedies/study_cycled",
+      "matches_per_replicate": 150,
+      "arms": {
+        "exp1 CTDE": {
+          "replicates": 10,
+          "sd_observed": 0.1499,
+          "sd_binomial": 0.0375,
+          "sd_beyond_binomial": 0.1451,
+          "share_of_variance_beyond_binomial": 0.938
+        },
+        "exp1 CTE": {
+          "replicates": 10,
+          "sd_observed": 0.0747,
+          "sd_binomial": 0.0348,
+          "sd_beyond_binomial": 0.0661,
+          "share_of_variance_beyond_binomial": 0.783
+        },
+        "exp1 DTE": {
+          "replicates": 10,
+          "sd_observed": 0.1426,
+          "sd_binomial": 0.0378,
+          "sd_beyond_binomial": 0.1375,
+          "share_of_variance_beyond_binomial": 0.93
+        },
+        "exp2 CTDE-CAC": {
+          "replicates": 10,
+          "sd_observed": 0.0829,
+          "sd_binomial": 0.0364,
+          "sd_beyond_binomial": 0.0745,
+          "share_of_variance_beyond_binomial": 0.807
+        },
+        "exp2 CTDE-Comm": {
+          "replicates": 10,
+          "sd_observed": 0.0815,
+          "sd_binomial": 0.0378,
+          "sd_beyond_binomial": 0.0722,
+          "share_of_variance_beyond_binomial": 0.784
+        },
+        "exp2 CTDE-VD": {
+          "replicates": 10,
+          "sd_observed": 0.077,
+          "sd_binomial": 0.0385,
+          "sd_beyond_binomial": 0.0667,
+          "share_of_variance_beyond_binomial": 0.75
+        }
+      },
+      "mean_sd_observed": 0.1014,
+      "mean_sd_beyond_binomial": 0.0937,
+      "mean_share_beyond_binomial": 0.832
+    },
+    {
+      "results_dir": "results/study_jax",
+      "matches_per_replicate": 150,
+      "arms": {
+        "exp1 CTDE": {
+          "replicates": 10,
+          "sd_observed": 0.166,
+          "sd_binomial": 0.0378,
+          "sd_beyond_binomial": 0.1617,
+          "share_of_variance_beyond_binomial": 0.948
+        },
+        "exp1 CTE": {
+          "replicates": 10,
+          "sd_observed": 0.1654,
+          "sd_binomial": 0.0337,
+          "sd_beyond_binomial": 0.162,
+          "share_of_variance_beyond_binomial": 0.959
+        },
+        "exp1 DTE": {
+          "replicates": 10,
+          "sd_observed": 0.1871,
+          "sd_binomial": 0.0352,
+          "sd_beyond_binomial": 0.1837,
+          "share_of_variance_beyond_binomial": 0.965
+        },
+        "exp2 CTDE-CAC": {
+          "replicates": 10,
+          "sd_observed": 0.1111,
+          "sd_binomial": 0.0335,
+          "sd_beyond_binomial": 0.106,
+          "share_of_variance_beyond_binomial": 0.909
+        },
+        "exp2 CTDE-Comm": {
+          "replicates": 10,
+          "sd_observed": 0.2049,
+          "sd_binomial": 0.0376,
+          "sd_beyond_binomial": 0.2014,
+          "share_of_variance_beyond_binomial": 0.966
+        },
+        "exp2 CTDE-VD": {
+          "replicates": 10,
+          "sd_observed": 0.1894,
+          "sd_binomial": 0.0327,
+          "sd_beyond_binomial": 0.1865,
+          "share_of_variance_beyond_binomial": 0.97
+        }
+      },
+      "mean_sd_observed": 0.1706,
+      "mean_sd_beyond_binomial": 0.1669,
+      "mean_share_beyond_binomial": 0.953
+    },
+    {
+      "results_dir": "results/readout_remedies/jax_on",
+      "matches_per_replicate": 150,
+      "arms": {
+        "exp1 CTDE": {
+          "replicates": 10,
+          "sd_observed": 0.0839,
+          "sd_binomial": 0.0397,
+          "sd_beyond_binomial": 0.0739,
+          "share_of_variance_beyond_binomial": 0.776
+        },
+        "exp1 CTE": {
+          "replicates": 10,
+          "sd_observed": 0.0973,
+          "sd_binomial": 0.0343,
+          "sd_beyond_binomial": 0.091,
+          "share_of_variance_beyond_binomial": 0.875
+        },
+        "exp1 DTE": {
+          "replicates": 10,
+          "sd_observed": 0.1093,
+          "sd_binomial": 0.0363,
+          "sd_beyond_binomial": 0.1031,
+          "share_of_variance_beyond_binomial": 0.89
+        },
+        "exp2 CTDE-CAC": {
+          "replicates": 10,
+          "sd_observed": 0.1148,
+          "sd_binomial": 0.0358,
+          "sd_beyond_binomial": 0.1091,
+          "share_of_variance_beyond_binomial": 0.903
+        },
+        "exp2 CTDE-Comm": {
+          "replicates": 10,
+          "sd_observed": 0.0753,
+          "sd_binomial": 0.0396,
+          "sd_beyond_binomial": 0.0641,
+          "share_of_variance_beyond_binomial": 0.723
+        },
+        "exp2 CTDE-VD": {
+          "replicates": 10,
+          "sd_observed": 0.1,
+          "sd_binomial": 0.035,
+          "sd_beyond_binomial": 0.0937,
+          "share_of_variance_beyond_binomial": 0.878
+        }
+      },
+      "mean_sd_observed": 0.0968,
+      "mean_sd_beyond_binomial": 0.0892,
+      "mean_share_beyond_binomial": 0.841
+    },
+    {
+      "results_dir": "results/readout_remedies/jax_symmetric",
+      "matches_per_replicate": 150,
+      "arms": {
+        "exp1 CTDE": {
+          "replicates": 10,
+          "sd_observed": 0.1146,
+          "sd_binomial": 0.0388,
+          "sd_beyond_binomial": 0.1079,
+          "share_of_variance_beyond_binomial": 0.886
+        },
+        "exp1 CTE": {
+          "replicates": 10,
+          "sd_observed": 0.0894,
+          "sd_binomial": 0.0328,
+          "sd_beyond_binomial": 0.0832,
+          "share_of_variance_beyond_binomial": 0.865
+        },
+        "exp1 DTE": {
+          "replicates": 10,
+          "sd_observed": 0.0944,
+          "sd_binomial": 0.0386,
+          "sd_beyond_binomial": 0.0861,
+          "share_of_variance_beyond_binomial": 0.833
+        },
+        "exp2 CTDE-CAC": {
+          "replicates": 10,
+          "sd_observed": 0.1429,
+          "sd_binomial": 0.0357,
+          "sd_beyond_binomial": 0.1384,
+          "share_of_variance_beyond_binomial": 0.938
+        },
+        "exp2 CTDE-Comm": {
+          "replicates": 10,
+          "sd_observed": 0.1515,
+          "sd_binomial": 0.0376,
+          "sd_beyond_binomial": 0.1468,
+          "share_of_variance_beyond_binomial": 0.938
+        },
+        "exp2 CTDE-VD": {
+          "replicates": 10,
+          "sd_observed": 0.0785,
+          "sd_binomial": 0.0368,
+          "sd_beyond_binomial": 0.0693,
+          "share_of_variance_beyond_binomial": 0.78
+        }
+      },
+      "mean_sd_observed": 0.1119,
+      "mean_sd_beyond_binomial": 0.1053,
+      "mean_share_beyond_binomial": 0.873
+    },
+    {
+      "results_dir": "results/ablation_jax_spawn_cycle",
+      "matches_per_replicate": 150,
+      "arms": {
+        "exp1 CTDE": {
+          "replicates": 10,
+          "sd_observed": 0.0304,
+          "sd_binomial": 0.0388,
+          "sd_beyond_binomial": 0.0,
+          "share_of_variance_beyond_binomial": 0.0
+        },
+        "exp1 CTE": {
+          "replicates": 10,
+          "sd_observed": 0.0629,
+          "sd_binomial": 0.0371,
+          "sd_beyond_binomial": 0.0508,
+          "share_of_variance_beyond_binomial": 0.651
+        },
+        "exp1 DTE": {
+          "replicates": 10,
+          "sd_observed": 0.0861,
+          "sd_binomial": 0.0375,
+          "sd_beyond_binomial": 0.0775,
+          "share_of_variance_beyond_binomial": 0.81
+        },
+        "exp2 CTDE-CAC": {
+          "replicates": 10,
+          "sd_observed": 0.0449,
+          "sd_binomial": 0.0373,
+          "sd_beyond_binomial": 0.0251,
+          "share_of_variance_beyond_binomial": 0.312
+        },
+        "exp2 CTDE-Comm": {
+          "replicates": 10,
+          "sd_observed": 0.0658,
+          "sd_binomial": 0.0383,
+          "sd_beyond_binomial": 0.0535,
+          "share_of_variance_beyond_binomial": 0.661
+        },
+        "exp2 CTDE-VD": {
+          "replicates": 10,
+          "sd_observed": 0.0841,
+          "sd_binomial": 0.038,
+          "sd_beyond_binomial": 0.075,
+          "share_of_variance_beyond_binomial": 0.796
+        }
+      },
+      "mean_sd_observed": 0.0624,
+      "mean_sd_beyond_binomial": 0.047,
+      "mean_share_beyond_binomial": 0.538
+    },
+    {
+      "results_dir": "results/readout_remedies/spawn_cycle_off",
+      "matches_per_replicate": 150,
+      "arms": {
+        "exp1 CTDE": {
+          "replicates": 10,
+          "sd_observed": 0.1655,
+          "sd_binomial": 0.0341,
+          "sd_beyond_binomial": 0.162,
+          "share_of_variance_beyond_binomial": 0.958
+        },
+        "exp1 CTE": {
+          "replicates": 10,
+          "sd_observed": 0.243,
+          "sd_binomial": 0.0337,
+          "sd_beyond_binomial": 0.2407,
+          "share_of_variance_beyond_binomial": 0.981
+        },
+        "exp1 DTE": {
+          "replicates": 10,
+          "sd_observed": 0.1789,
+          "sd_binomial": 0.0362,
+          "sd_beyond_binomial": 0.1752,
+          "share_of_variance_beyond_binomial": 0.959
+        },
+        "exp2 CTDE-CAC": {
+          "replicates": 10,
+          "sd_observed": 0.1197,
+          "sd_binomial": 0.0356,
+          "sd_beyond_binomial": 0.1143,
+          "share_of_variance_beyond_binomial": 0.912
+        },
+        "exp2 CTDE-Comm": {
+          "replicates": 10,
+          "sd_observed": 0.138,
+          "sd_binomial": 0.0359,
+          "sd_beyond_binomial": 0.1333,
+          "share_of_variance_beyond_binomial": 0.932
+        },
+        "exp2 CTDE-VD": {
+          "replicates": 10,
+          "sd_observed": 0.2022,
+          "sd_binomial": 0.0364,
+          "sd_beyond_binomial": 0.1989,
+          "share_of_variance_beyond_binomial": 0.968
+        }
+      },
+      "mean_sd_observed": 0.1745,
+      "mean_sd_beyond_binomial": 0.1707,
+      "mean_share_beyond_binomial": 0.952
+    },
+    {
+      "results_dir": "results/ablation_jax_symmetric",
+      "matches_per_replicate": 150,
+      "arms": {
+        "exp1 CTDE": {
+          "replicates": 10,
+          "sd_observed": 0.0992,
+          "sd_binomial": 0.0388,
+          "sd_beyond_binomial": 0.0913,
+          "share_of_variance_beyond_binomial": 0.847
+        },
+        "exp1 CTE": {
+          "replicates": 10,
+          "sd_observed": 0.0842,
+          "sd_binomial": 0.0344,
+          "sd_beyond_binomial": 0.0768,
+          "share_of_variance_beyond_binomial": 0.833
+        },
+        "exp1 DTE": {
+          "replicates": 10,
+          "sd_observed": 0.0735,
+          "sd_binomial": 0.0384,
+          "sd_beyond_binomial": 0.0627,
+          "share_of_variance_beyond_binomial": 0.727
+        },
+        "exp2 CTDE-CAC": {
+          "replicates": 10,
+          "sd_observed": 0.0643,
+          "sd_binomial": 0.0381,
+          "sd_beyond_binomial": 0.0517,
+          "share_of_variance_beyond_binomial": 0.648
+        },
+        "exp2 CTDE-Comm": {
+          "replicates": 10,
+          "sd_observed": 0.11,
+          "sd_binomial": 0.0382,
+          "sd_beyond_binomial": 0.1032,
+          "share_of_variance_beyond_binomial": 0.88
+        },
+        "exp2 CTDE-VD": {
+          "replicates": 10,
+          "sd_observed": 0.1034,
+          "sd_binomial": 0.0354,
+          "sd_beyond_binomial": 0.0971,
+          "share_of_variance_beyond_binomial": 0.882
+        }
+      },
+      "mean_sd_observed": 0.0891,
+      "mean_sd_beyond_binomial": 0.0805,
+      "mean_share_beyond_binomial": 0.803
+    },
+    {
+      "results_dir": "results/readout_remedies/symmetric_off",
+      "matches_per_replicate": 150,
+      "arms": {
+        "exp1 CTDE": {
+          "replicates": 10,
+          "sd_observed": 0.1871,
+          "sd_binomial": 0.0368,
+          "sd_beyond_binomial": 0.1835,
+          "share_of_variance_beyond_binomial": 0.961
+        },
+        "exp1 CTE": {
+          "replicates": 10,
+          "sd_observed": 0.2299,
+          "sd_binomial": 0.0324,
+          "sd_beyond_binomial": 0.2276,
+          "share_of_variance_beyond_binomial": 0.98
+        },
+        "exp1 DTE": {
+          "replicates": 10,
+          "sd_observed": 0.1796,
+          "sd_binomial": 0.0354,
+          "sd_beyond_binomial": 0.176,
+          "share_of_variance_beyond_binomial": 0.961
+        },
+        "exp2 CTDE-CAC": {
+          "replicates": 10,
+          "sd_observed": 0.126,
+          "sd_binomial": 0.0352,
+          "sd_beyond_binomial": 0.121,
+          "share_of_variance_beyond_binomial": 0.922
+        },
+        "exp2 CTDE-Comm": {
+          "replicates": 10,
+          "sd_observed": 0.1519,
+          "sd_binomial": 0.0384,
+          "sd_beyond_binomial": 0.1469,
+          "share_of_variance_beyond_binomial": 0.936
+        },
+        "exp2 CTDE-VD": {
+          "replicates": 10,
+          "sd_observed": 0.1508,
+          "sd_binomial": 0.0355,
+          "sd_beyond_binomial": 0.1466,
+          "share_of_variance_beyond_binomial": 0.945
+        }
+      },
+      "mean_sd_observed": 0.1709,
+      "mean_sd_beyond_binomial": 0.1669,
+      "mean_share_beyond_binomial": 0.951
+    },
+    {
+      "results_dir": "results/study_v3",
+      "matches_per_replicate": 150,
+      "arms": {
+        "exp1 CTDE": {
+          "replicates": 10,
+          "sd_observed": 0.1051,
+          "sd_binomial": 0.0387,
+          "sd_beyond_binomial": 0.0978,
+          "share_of_variance_beyond_binomial": 0.865
+        },
+        "exp1 CTE": {
+          "replicates": 10,
+          "sd_observed": 0.0736,
+          "sd_binomial": 0.0322,
+          "sd_beyond_binomial": 0.0661,
+          "share_of_variance_beyond_binomial": 0.808
+        },
+        "exp1 DTE": {
+          "replicates": 10,
+          "sd_observed": 0.1526,
+          "sd_binomial": 0.0383,
+          "sd_beyond_binomial": 0.1477,
+          "share_of_variance_beyond_binomial": 0.937
+        },
+        "exp2 CTDE-CAC": {
+          "replicates": 10,
+          "sd_observed": 0.0837,
+          "sd_binomial": 0.0367,
+          "sd_beyond_binomial": 0.0753,
+          "share_of_variance_beyond_binomial": 0.808
+        },
+        "exp2 CTDE-Comm": {
+          "replicates": 10,
+          "sd_observed": 0.0544,
+          "sd_binomial": 0.0371,
+          "sd_beyond_binomial": 0.0398,
+          "share_of_variance_beyond_binomial": 0.535
+        },
+        "exp2 CTDE-VD": {
+          "replicates": 10,
+          "sd_observed": 0.0878,
+          "sd_binomial": 0.039,
+          "sd_beyond_binomial": 0.0786,
+          "share_of_variance_beyond_binomial": 0.802
+        }
+      },
+      "mean_sd_observed": 0.0929,
+      "mean_sd_beyond_binomial": 0.0842,
+      "mean_share_beyond_binomial": 0.792
+    },
+    {
+      "results_dir": "results/readout_remedies/v3_off",
+      "matches_per_replicate": 150,
+      "arms": {
+        "exp1 CTDE": {
+          "replicates": 10,
+          "sd_observed": 0.1777,
+          "sd_binomial": 0.0371,
+          "sd_beyond_binomial": 0.1738,
+          "share_of_variance_beyond_binomial": 0.956
+        },
+        "exp1 CTE": {
+          "replicates": 10,
+          "sd_observed": 0.0808,
+          "sd_binomial": 0.0317,
+          "sd_beyond_binomial": 0.0743,
+          "share_of_variance_beyond_binomial": 0.846
+        },
+        "exp1 DTE": {
+          "replicates": 10,
+          "sd_observed": 0.1946,
+          "sd_binomial": 0.0373,
+          "sd_beyond_binomial": 0.191,
+          "share_of_variance_beyond_binomial": 0.963
+        },
+        "exp2 CTDE-CAC": {
+          "replicates": 10,
+          "sd_observed": 0.1118,
+          "sd_binomial": 0.0355,
+          "sd_beyond_binomial": 0.106,
+          "share_of_variance_beyond_binomial": 0.899
+        },
+        "exp2 CTDE-Comm": {
+          "replicates": 10,
+          "sd_observed": 0.0708,
+          "sd_binomial": 0.0381,
+          "sd_beyond_binomial": 0.0597,
+          "share_of_variance_beyond_binomial": 0.711
+        },
+        "exp2 CTDE-VD": {
+          "replicates": 10,
+          "sd_observed": 0.1524,
+          "sd_binomial": 0.0375,
+          "sd_beyond_binomial": 0.1477,
+          "share_of_variance_beyond_binomial": 0.939
+        }
+      },
+      "mean_sd_observed": 0.1313,
+      "mean_sd_beyond_binomial": 0.1254,
+      "mean_share_beyond_binomial": 0.886
+    }
+  ],
+  "spread_tests": [
+    {
+      "wider": "results/study",
+      "narrower": "results/readout_remedies/study_cycled",
+      "mean_abs_deviation": [
+        0.1296,
+        0.0744
+      ],
+      "permutations": 20000,
+      "one_sided_p": 0.0014
+    },
+    {
+      "wider": "results/readout_remedies/study_committed",
+      "narrower": "results/readout_remedies/study_cycled",
+      "mean_abs_deviation": [
+        0.1291,
+        0.0744
+      ],
+      "permutations": 20000,
+      "one_sided_p": 0.0018
+    },
+    {
+      "wider": "results/study_jax",
+      "narrower": "results/readout_remedies/jax_on",
+      "mean_abs_deviation": [
+        0.1366,
+        0.0684
+      ],
+      "permutations": 20000,
+      "one_sided_p": 0.0
+    },
+    {
+      "wider": "results/study_jax",
+      "narrower": "results/readout_remedies/jax_symmetric",
+      "mean_abs_deviation": [
+        0.1366,
+        0.0841
+      ],
+      "permutations": 20000,
+      "one_sided_p": 0.0006
+    },
+    {
+      "wider": "results/study_jax",
+      "narrower": "results/readout_remedies/spawn_cycle_off",
+      "mean_abs_deviation": [
+        0.1366,
+        0.1322
+      ],
+      "permutations": 20000,
+      "one_sided_p": 0.4144
+    },
+    {
+      "wider": "results/study_jax",
+      "narrower": "results/readout_remedies/symmetric_off",
+      "mean_abs_deviation": [
+        0.1366,
+        0.129
+      ],
+      "permutations": 20000,
+      "one_sided_p": 0.3512
+    },
+    {
+      "wider": "results/readout_remedies/jax_on",
+      "narrower": "results/ablation_jax_spawn_cycle",
+      "mean_abs_deviation": [
+        0.0684,
+        0.0483
+      ],
+      "permutations": 20000,
+      "one_sided_p": 0.0224
+    },
+    {
+      "wider": "results/readout_remedies/jax_symmetric",
+      "narrower": "results/ablation_jax_symmetric",
+      "mean_abs_deviation": [
+        0.0841,
+        0.0643
+      ],
+      "permutations": 20000,
+      "one_sided_p": 0.06
+    },
+    {
+      "wider": "results/study_v3",
+      "narrower": "results/readout_remedies/v3_off",
+      "mean_abs_deviation": [
+        0.0752,
+        0.0979
+      ],
+      "permutations": 20000,
+      "one_sided_p": 0.9402
+    }
+  ]
+}

@@ -140,7 +140,7 @@ of them in the same place.
 | `python scripts/train_rl.py --seed S` | 1 | Headless JAX PPO training; seeded smoke path verified, and the full study re-trained on it ([§ 8.14](08_results.md#v3)) |
 | `python main.py` | 1 | Ursina 3D window, greedy policies loaded from `data/checkpoints/`; demo matches record under `data/demo/`, not the versioned metrics tree |
 | `python scripts/plot_metrics.py` | 1 | Reads `data/metrics/summary.json` → `exports/metrics/` |
-| `python -m pytest tests/ -q`<!--auto:cmd-exp1--> | 1 | 217 passed, 1 skipped (verified 2026-11-02) |
+| `python -m pytest tests/ -q`<!--auto:cmd-exp1--> | 1 | 218 passed, 1 skipped (verified 2026-11-02) |
 | `python scripts/check_runtime.py` | either | Refuses an interpreter that is not the JAX pin + Rust extension; campaign scripts call it through `scripts/_runtime.sh` |
 | `cd ctde_arena && python scripts/train_rl.py` | 2 | Same, plus MLflow scalar and checkpoint-artefact logging |
 | `cd ctde_arena && mlflow ui --backend-store-uri file:./mlruns` | 2 | Tracking UI |
@@ -148,7 +148,7 @@ of them in the same place.
 | `cd ctde_arena && python -m pytest tests/ -q`<!--auto:cmd-exp2--> | 2 | 90 passed, 1 skipped (verified 2026-11-02) |
 | `docker build -t ctde-arena -f ctde_arena/Dockerfile . && docker run --rm -v ${PWD}/ctde_arena/data:/repo/ctde_arena/data -v ${PWD}/ctde_arena/mlruns:/repo/ctde_arena/mlruns ctde-arena` | 2 | Containerised training; built from the repository root because the engine is shared |
 | `bash scripts/run_item16_campaign.sh` | both | docs/11 item 16 as a resumable queue: the v3 checkpoints on the round-robin, random and scripted scales (66, 9 and 13 min), then `SPAWN_CYCLE_PER_MATCH` and `ARENA_LAYOUT=symmetric` one at a time at seeds 1-10 (83.7 and 151.2 min at four concurrent replicates), then versioning their checkpoints ([§ 8.14](08_results.md#which-remedy)) |
-| `bash scripts/run_remedy_readout.sh` | both | Re-reads the JAX, single-key and v3 checkpoints at T = 0 with a slot remedy flipped in the evaluation only, into `results/readout_remedies/`; its two controls reproduce the published per-seed numbers exactly |
+| `bash scripts/run_remedy_readout.sh` | both | Re-reads the JAX, single-key, v3 and published PyTorch checkpoints at T = 0 with slot remedies flipped in the evaluation only, into `results/readout_remedies/`; controls reproduce published per-seed numbers, and `analyse_spread.py` partitions the variance |
 | `bash scripts/run_v3_campaign.sh` | both | The resumable queue behind [§ 8.14](08_results.md#v3): symmetric-arena baseline, JAX replication, the v3 study, scripted opponents, capacity arms at ten seeds, the `no_dr` random pool |
 | `python scripts/report_study.py --sampled-readout results/readout/T0.5 --json-out results/study/coupled_tests.json` | both | The study table under both readouts, Friedman and sign-flip tests, bootstrap intervals on the secondary metrics |
 | `python scripts/update_doc_counts.py` | both | Runs both suites under coverage and rewrites every marked test count and coverage figure in the docs; `--check` is the CI gate |
@@ -267,9 +267,9 @@ used to be typed, and went stale with every new test:
 <!--auto:pytest-block-->
 ```
 $ python -m pytest tests/ -q
-217 passed, 1 skipped in 141.35s
+218 passed, 1 skipped in 91.02s
 $ cd ctde_arena && python -m pytest tests/ -q
-90 passed, 1 skipped in 28.24s
+90 passed, 1 skipped in 22.99s
 ```
 <!--/auto-->
 
@@ -653,7 +653,7 @@ inclination to replay 4,500 matches.
 
 ## 9.7 Artefact inventory
 
-Every versioned experiment artefact (791 files), with SHA-256 for integrity checking. Regenerate this section with `python scripts/report_inventory.py`; it is built from `git ls-files`, so it cannot drift from what is actually committed, and each hash is of the blob Git stores rather than of the file on disk — a text artefact checked out with CRLF on Windows hashes differently from the same committed bytes on Linux, and a reader on any platform should be able to reproduce this column.
+Every versioned experiment artefact (806 files), with SHA-256 for integrity checking. Regenerate this section with `python scripts/report_inventory.py`; it is built from `git ls-files`, so it cannot drift from what is actually committed, and each hash is of the blob Git stores rather than of the file on disk — a text artefact checked out with CRLF on Windows hashes differently from the same committed bytes on Linux, and a reader on any platform should be able to reproduce this column.
 
 **Promoted replicate.** The artefacts that match the current code. Chosen by `promote_run.py --seed median`, which is the replicate with the least L1 distance to the per-arm study means; `PROVENANCE.json` records the choice and the full run summary behind it.
 
@@ -736,7 +736,7 @@ Every versioned experiment artefact (791 files), with SHA-256 for integrity chec
 | `results/study_v3/per_seed_metrics.csv` | 5,258 | `8427d1c7ed08b746a2f3a645451d1092c788bc11a98cfe34ab15fe8d61e251f5` |
 | `results/study_v3/report.md` | 7,987 | `f4fbc1ac1bf0cc89571a41ffb5c47df815947e75bd8006f6f1a40c45a3a90055` |
 
-**docs/11 item 16.** What `scripts/run_item16_campaign.sh` and `scripts/run_remedy_readout.sh` measured: the v3 checkpoints on the round-robin (`cross_arena/v3_blocks.*`, its fifty run directories under `cross_arena_v3_blocks/`), the random and the scripted scale ([§ 8.14](08_results.md#v3-pools)); the two slot remedies one key at a time on the JAX runtime; and the same checkpoints re-read with the key flipped in the evaluation only (`readout_remedies/`, [§ 8.14](08_results.md#which-remedy)).
+**docs/11 items 16 and 17.** What `scripts/run_item16_campaign.sh`, `scripts/run_remedy_readout.sh` and `scripts/analyse_spread.py` measured: the v3 checkpoints on the round-robin (`cross_arena/v3_blocks.*`, its fifty run directories under `cross_arena_v3_blocks/`), the random and the scripted scale ([§ 8.14](08_results.md#v3-pools)); the two slot remedies one key at a time on the JAX runtime; the re-reading of the JAX and published PyTorch checkpoints under flipped and cycled readouts (`readout_remedies/`, [§ 8.14](08_results.md#which-remedy)); and the finite-match binomial vs training variance decomposition (`results/readout_remedies/spread_analysis.json`).
 
 | Path | Bytes | SHA-256 |
 |---|---:|---|
@@ -878,6 +878,21 @@ Every versioned experiment artefact (791 files), with SHA-256 for integrity chec
 | `results/readout_remedies/spawn_cycle_on/exp2/per_seed_metrics.csv` | 3,383 | `3421dac967fb397fded36966aabc4a35b6ec96ffe88d0ba2268107dcf8119c2c` |
 | `results/readout_remedies/spawn_cycle_on/exp2/summary.json` | 836 | `0a883965634a39a612b927c172b48d56fe952f3248f5ab87c031717a9c17930f` |
 | `results/readout_remedies/spawn_cycle_on/per_seed_metrics.csv` | 6,331 | `5df99844a49aca8eb4a7148197ac8d0876718057494943e041813d9d8501317a` |
+| `results/readout_remedies/spread_analysis.json` | 21,129 | `d10d4ed632d896ccf8e15d800f0a3e9b4a85d510ca41a35ecbfe743ac2237382` |
+| `results/readout_remedies/study_committed/coupled_tests.json` | 4,794 | `3b87d716a94253763e25a667185603e9fca3b2b1b6366daee2796d06bd18818c` |
+| `results/readout_remedies/study_committed/exp1/per_seed_metrics.csv` | 2,587 | `44b7a9554b8c4e2e9d01cb8d9721f9d38b1efffc0af73dfd55d4d6495c6e8a45` |
+| `results/readout_remedies/study_committed/exp1/summary.json` | 838 | `69f078cceb2f1e57f1d26054cd0f52d4f9c30149ea0fabccf05ebc2a9c82eb3d` |
+| `results/readout_remedies/study_committed/exp2/per_seed_metrics.csv` | 2,780 | `70b1954ffc38e353a97e88e31518293d52d40a4f6833bd353222773ba5b5fab4` |
+| `results/readout_remedies/study_committed/exp2/summary.json` | 838 | `0c109c57f0a031c4007dbf256c43ab4765f0a275345c38661c1662e4697283cf` |
+| `results/readout_remedies/study_committed/per_seed_metrics.csv` | 5,099 | `29dc40f0170a964f0431742f10e92d43d3a45f67d8476f5f50687535636fe2d4` |
+| `results/readout_remedies/study_committed/report.md` | 16,420 | `95681d69d71be9308baf30b08ed0c6a3a250dee3bf37b379ecc05b45db2572a5` |
+| `results/readout_remedies/study_cycled/coupled_tests.json` | 4,783 | `8d42125ae604ff4d77de208df38958973321178341dabf7526c5bc8afe8fcd8d` |
+| `results/readout_remedies/study_cycled/exp1/per_seed_metrics.csv` | 2,630 | `0b311cc716256aeb4a02dec61592304b82da57cc5bd04d210e27ecc69a66e1d6` |
+| `results/readout_remedies/study_cycled/exp1/summary.json` | 837 | `01835344936d7a67537b4c13891e2d5798b60ff096a769dedf6fdaa03b8987da` |
+| `results/readout_remedies/study_cycled/exp2/per_seed_metrics.csv` | 2,738 | `dfa917edcfa9f60e49fbfafcd50fa64be90aef64b43a26070da3b9d7e215d3ea` |
+| `results/readout_remedies/study_cycled/exp2/summary.json` | 837 | `31b94c97d8caa7979fe3fcacf7fc7f198bd1e2424a11cad2191813ce0cc91b1c` |
+| `results/readout_remedies/study_cycled/per_seed_metrics.csv` | 5,100 | `ec75e076e76527f1abc2e0dc7804c563a8678efabf3a1b837609df64abca54ef` |
+| `results/readout_remedies/study_cycled/report.md` | 16,368 | `ab22560903554288740d00acb811da3308d9ace178180e69b7d4b08d01d5bb39` |
 | `results/readout_remedies/symmetric_off/coupled_tests.json` | 4,770 | `cc7a444aff3056f629eba2daeb1bbc0c66e151a0421743f5bda1146f00aa1aac` |
 | `results/readout_remedies/symmetric_off/exp1/per_seed_metrics.csv` | 3,207 | `02f9427e27ce316e813a40a24143d63b36c927a9b2d93ae898fc56ae49f3dbaf` |
 | `results/readout_remedies/symmetric_off/exp1/summary.json` | 837 | `96a54ac30f94d2946a2b5cb3c624f27a0042e1cb52915c6936e8989aaf69e98f` |

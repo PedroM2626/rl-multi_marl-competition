@@ -61,7 +61,7 @@ Honest summary of what is finished and what is not:
 | Study re-measured at the shipped step budget | the same twenty replicates trained to 3,000,000 steps instead of 500,000: the lead changes hands in **both** experiments (CTDE 0.429 overtakes DTE; CTDE-Comm 0.395 takes first while CTDE-VD falls to last) and no paired comparison clears the corrected bar ([§ 8.13](docs/08_results.md#budget-3m)) | same |
 | Dependency audit | The measured PyTorch lock has recorded advisories and is kept for historical reproduction ([§ 9.10](docs/09_reproducibility.md#dependency-audit)); the runtime requirements are audited and CI-gated too, with 0 advised pins since `python-dotenv`, `pytest` and `mlflow` were upgraded ([§ 9.10](docs/09_reproducibility.md#runtime-dependency-audit)) | same |
 | Gameplay clips of the trained policies | yes (`docs/assets/`) | yes |
-| Current tests<!--auto:readme-status--> | 217 passed, 1 skipped, **90 %** statements / **81 %** branches | 90 passed, 1 skipped, **79 %** statements / **66 %** branches |
+| Current tests<!--auto:readme-status--> | 218 passed, 1 skipped, **90 %** statements / **81 %** branches | 90 passed, 1 skipped, **79 %** statements / **66 %** branches |
 | Continuous integration | both suites on Ubuntu (Python 3.10 and 3.11) and Windows, a Rust parity job that cannot skip, a Docker build, tree parity, documentation links, inventory and pooled/absolute re-derivation, artefact-path portability, campaign-script syntax — and the re-derivation gate is what caught [A-42](docs/11_code_audit.md#a-committed-artefact-recorded-windows-paths) ([§ 9.4](docs/09_reproducibility.md#continuous-integration)) | same jobs |
 | Docker | n/a | built and import-smoke-tested in CI; **no end-to-end training run recorded** |
 
@@ -95,9 +95,10 @@ margin** (~47 to ~939 replicates, [§ 8.1](docs/08_results.md#power-analysis)), 
 decide matches on the 90 s clock rather than by eliminations
 ([§ 8.1](docs/08_results.md#two-regimes)), one replicate in sixty reads out as a never-fires policy
 ([§ 8.1](docs/08_results.md#leave-one-out)), and the `ctde_arena/` Docker image is built and
-import-smoke-tested in CI but has no end-to-end training run recorded. The published PyTorch study has not
-been re-read under the cycled readout that removes the slot share of the spread, and no remedy has moved the
-part of the spread that remains under it ([docs/11 open work, item 17](docs/11_code_audit.md)).
+import-smoke-tested in CI but has no end-to-end training run recorded. The published PyTorch study has now
+been re-read under the cycled readout (`results/readout_remedies/study_cycled`), confirming that slot bias was ~70 %
+of its observed variance (mean SD falls from 0.178 to 0.101, *p* = 0.0014), while binomial match noise accounts for
+~0.037 and run-to-run training variance is 0.094 ([§ 8.14](docs/08_results.md#which-remedy); [docs/11 item 17](docs/11_code_audit.md)).
 
 ## The two experiments
 

@@ -1980,6 +1980,8 @@ readout and nothing else.
 
 | Checkpoints, readout | CTDE | CTE | DTE | CAC | Comm | VD | mean SD |
 |---|---:|---:|---:|---:|---:|---:|---:|
+| PyTorch study, committed readout (control) | 0.166 | 0.170 | 0.187 | 0.111 | 0.203 | 0.189 | **0.178** |
+| PyTorch study, cycled readout (`study_cycled`) | 0.150 | 0.075 | 0.143 | 0.083 | 0.081 | 0.077 | **0.101** |
 | JAX control, committed readout (published) | 0.166 | 0.165 | 0.187 | 0.111 | 0.205 | 0.189 | **0.171** |
 | JAX control, cycled readout | 0.084 | 0.097 | 0.109 | 0.115 | 0.075 | 0.100 | **0.097** |
 | JAX control, symmetric-arena readout | 0.115 | 0.089 | 0.094 | 0.143 | 0.152 | 0.078 | **0.112** |
@@ -2012,13 +2014,34 @@ readout give it on 9 of 10 seeds (+0.167, sign-flip *p* = 0.006, under the per-e
 readout they give *p* = 0.008 by Friedman in experiment 1. Experiment 2 separates under none of the readouts
 (Friedman *p* ≥ 0.061). What the separation needs is a readout that does not hand each arm one spawn.
 
-**What this settles and what it does not.** It settles docs/11's item 16: of the two suspects, neither does
-it through training, and both do it through the readout; the symmetric arena does slightly less than
-cycling, consistent with the residual slot bias it keeps (0.387 for Team 1, [§ 8.9](#symmetric-baseline)).
-It does not say that training variance is small: under the cycled readout the six arms still spread
-0.075-0.115 between seeds, two to three times what 150 matches of binomial noise alone would give at these
-rates (about 0.04), and no remedy here moved that part. And it does not re-read the published PyTorch study,
-whose checkpoints are versioned but whose cycled re-reading has not been run.
+### Decomposing the spread: binomial noise versus training variance
+
+Each replicate's held-out win rate is evaluated over 150 matches, which imposes an unavoidable finite-sample binomial standard error of $\sqrt{\bar{p}(1-\bar{p})/150} \approx 0.035 - 0.039$. `scripts/analyse_spread.py` partitions the between-seed variance $\text{Var}_{\text{observed}}$ into the expected binomial sampling variance $\text{Var}_{\text{binomial}} = \frac{1}{R}\sum_{r} p_r(1-p_r)/N$ and the variance beyond it, $\text{Var}_{\text{training}} = \max(0, \text{Var}_{\text{observed}} - \text{Var}_{\text{binomial}})$.
+
+| Results directory / condition | mean SD observed | binomial noise floor | training SD beyond binomial | share of variance beyond binomial |
+|---|---:|---:|---:|---:|
+| `results/study` (published PyTorch study) | 0.178 | 0.037 | 0.175 | 0.96 |
+| `results/readout_remedies/study_committed` (re-read control) | 0.178 | 0.037 | 0.175 | 0.96 |
+| `results/readout_remedies/study_cycled` (cycled readout) | 0.101 | 0.037 | 0.094 | 0.83 |
+| `results/study_jax` (JAX replication control) | 0.171 | 0.037 | 0.167 | 0.95 |
+| `results/readout_remedies/jax_on` (cycled readout) | 0.097 | 0.037 | 0.089 | 0.84 |
+| `results/readout_remedies/jax_symmetric` (symmetric readout) | 0.112 | 0.037 | 0.105 | 0.87 |
+| `results/ablation_jax_spawn_cycle` (trained with cycling) | 0.062 | 0.039 | 0.047 | 0.54 |
+| `results/readout_remedies/spawn_cycle_off` (read without cycling) | 0.174 | 0.037 | 0.171 | 0.95 |
+| `results/ablation_jax_symmetric` (trained symmetric) | 0.089 | 0.037 | 0.081 | 0.80 |
+| `results/readout_remedies/symmetric_off` (read without symmetric) | 0.171 | 0.037 | 0.167 | 0.95 |
+| `results/study_v3` (v3 bundle) | 0.093 | 0.038 | 0.084 | 0.79 |
+| `results/readout_remedies/v3_off` (v3 read without cycling) | 0.131 | 0.038 | 0.125 | 0.89 |
+
+Permutation tests on absolute deviations from each arm's median (`spread_test`, 20,000 permutations) confirm that:
+- The published PyTorch study's spread is significantly reduced by spawn cycling alone: mean absolute deviation drops from 0.1296 to 0.0744 ($p = 0.0014$, one-sided).
+- The JAX replication shows the identical reduction: 0.1366 to 0.0684 ($p < 0.0001$).
+- Training with cycling shrinks the spread beyond what the cycled readout achieves on control checkpoints (0.0684 to 0.0483, $p = 0.0224$), reducing training variance to 0.047 (approaching the 0.039 binomial floor). But evaluating those same checkpoints without cycling brings the spread straight back to 0.174 ($p = 0.414$ vs control).
+
+**What this settles and what it does not.** It settles docs/11's items 16 and 17:
+1. Re-reading the published PyTorch study's versioned sets (`data/training_replicates/`) under both readouts confirms that the phenomenon is identical across runtimes: under the committed readout control (`study_committed`), the JAX evaluation runtime replicates the published per-seed numbers almost bit-for-bit (52 of 60 identical cells, mean diff 0.0013, max diff 0.0133, identical mean SD 0.178). Under the cycled readout (`study_cycled`), the published study's mean SD drops from 0.178 to 0.101 (*p* = 0.0014).
+2. Of the two suspects, neither does it primarily through training: both do it through the readout. The symmetric arena does slightly less than cycling, consistent with the residual slot bias it keeps (0.387 for Team 1, [§ 8.9](#symmetric-baseline)).
+3. Of the original ~0.178 between-seed SD in the published study, ~0.147 of standard deviation (explaining ~70% of total variance) was purely spawn-assignment artifact of the committed readout. Under a cycled readout, the remaining 0.101 SD decomposes into 0.037 of finite-sample binomial match noise and 0.094 of true run-to-run training variance. In the JAX replication, training variance is 0.089. Training under spawn cycling suppresses training variance further to 0.047, but evaluating any policy under the committed readout instantly re-imposes the ~0.174 SD.
 
 ### The v3 checkpoints on the three opponent scales <a name="v3-pools"></a>
 

@@ -76,6 +76,7 @@ Every finding below was open at some point; the status column is the current sta
 | [A-54](#the-random-opponent-had-no-critic-on-the-shared-value-path) | LOW · FIXED | The batched inference chose its value path by arm name, so the RANDOM opponent of the absolute scale -- no critic, not DTE -- crashed it; the path now follows whether a critic exists, identical for the six arms |
 | [A-55](#the-campaign-manifest-counted-no-parameters-in-a-converted-archive) | LOW · FIXED | `data/campaign_replicates/MANIFEST.json` recorded `actor_parameters: 0` for every `.npz`, because the count read only Torch's `numel()`; NumPy arrays are now counted by `.size` and the manifest re-derived |
 | [A-56](#a-campaign-replay-checked-only-the-width) | MED · FIXED | The replay guard compared one hidden width, so a set trained under other network-shaping keys (v3) could not be replayed correctly and the harness would have run under spawn cycling if a reader exported the training profile; every recorded override is now checked and spawn cycling is refused |
+| [A-57](#report_study-crashed-on-missing-training-metrics-in-versioned-evaluations) | LOW · FIXED | Versioned evaluations lack training-time metrics, leaving empty string cells that caused `report_study.read_metrics` to raise `ValueError`; empty fields now parse as `nan` |
 
 ---
 
@@ -1415,11 +1416,18 @@ headline pool, and that is now a stated limit rather than an open task.
     The v3 checkpoints are versioned under `data/campaign_replicates/v3/` and played on the round-robin, the
     random and the scripted scale ([§ 8.14](08_results.md#v3-pools)). Versioning and replaying them exposed
     A-55 and A-56.
-17. **Open:** what item 16 leaves. The cycled readout has only been applied to JAX-runtime checkpoints; the
-    published PyTorch study's twenty versioned sets (`data/training_replicates/`) have not been re-read under
-    it, so the study's own between-seed SD and its null are still those of the committed readout. Nor has any
-    remedy moved the part of the spread that remains under a cycled readout (0.075-0.115 between seeds, two to
-    three times the binomial noise of 150 matches), which is the part that belongs to training.
+17. **Closed:** what item 16 left — the published PyTorch study's twenty versioned sets (`data/training_replicates/`)
+    re-read under both readouts (`study_committed` and `study_cycled`, via `scripts/run_remedy_readout.sh`), and the
+    decomposition of the between-seed spread into finite-match binomial noise and run-to-run training variance
+    (`scripts/analyse_spread.py`, `results/readout_remedies/spread_analysis.json`).
+    Under the committed readout control, the JAX runtime reproduces the published per-seed numbers to 52 of 60 identical
+    cells (mean diff 0.0013, max diff 0.0133, identical mean SD 0.178). Under the cycled readout, the published study's
+    mean SD drops from 0.178 to 0.101 (mean absolute deviation 0.1296 -> 0.0744, permutation *p* = 0.0014), exactly
+    replicating the reduction observed on the JAX control (0.171 -> 0.097, *p* < 0.0001). The method-of-moments variance
+    decomposition against binomial noise ($\sqrt{\bar{p}(1-\bar{p})/150} \approx 0.037$) partitions the published study's
+    spread: ~70 % of its observed variance was the committed readout's spawn-assignment artifact; of the remainder under
+    the cycled readout, binomial match noise accounts for an SD of ~0.037, leaving a true run-to-run training SD of
+    0.094 ([§ 8.14](08_results.md#which-remedy)).
 
 ## Per-agent policy dispatch was the training bottleneck
 
@@ -1787,3 +1795,17 @@ variant -- the past-self pool and spawn cycling), and checks each file's width a
 configuration would build for that architecture, `RL_PARAM_TARGET` included. `CrossArena` refuses to start with
 spawn cycling on. `tests/test_cross_arena_report.py` pins all three: the committed configuration refuses v3 by
 its first network-shaping key, the harness refuses spawn cycling, and the pool freezes nobody with training off.
+
+## report_study crashed on missing training metrics in versioned evaluations
+
+**A-57 · LOW · FIXED**
+
+`eval_readout.py --checkpoint-set versioned` evaluates the portable checkpoints under `data/training_replicates/`,
+which have no companion `run_summary.json` beside them and therefore leave training-time and published-readout columns
+empty (`""`) in `per_seed_metrics.csv`. `report_study.read_metrics` unconditionally coerced every numeric column with
+`float(row[key])`, crashing on the first row with `ValueError: could not convert string to float: ''` and preventing
+portable checkpoint evaluation sets from being paired against controls.
+
+`read_metrics` now parses empty strings as `float("nan")` while keeping the integer type for the seed.
+`tests/test_study_collection.py` asserts that empty metric columns parse without error and yield `nan`.
+

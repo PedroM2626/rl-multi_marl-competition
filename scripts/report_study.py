@@ -276,7 +276,13 @@ def read_metrics(results_dir: Path) -> list[dict]:
     for row in rows:
         for key in row:
             if key not in {"experiment", "team", "paradigm"}:
-                row[key] = float(row[key]) if key != "seed" else int(row[key])
+                val = row[key]
+                if val == "":
+                    row[key] = float("nan")
+                elif key == "seed":
+                    row[key] = int(val)
+                else:
+                    row[key] = float(val)
     return rows
 
 
