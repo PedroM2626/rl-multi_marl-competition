@@ -239,3 +239,42 @@ byte-identical training logs, and `--seed 43` produces a different one.
 The seed also selects the paradigm-to-slot rotation, `seed % 3`
 ([A-27](11_code_audit.md#slot-confounding)), so a slot effect cannot be confounded with an architecture
 effect across replicates.
+
+## 3.8 PettingZoo and Gymnasium environment interface
+
+For interoperability with the wider multi-agent reinforcement learning (MARL) research ecosystem, the
+arena provides a standardized `ParallelEnv` wrapper located in `src/marl_arena/env/`:
+
+```python
+from marl_arena.env import ArenaParallelEnv, arena_parallel_env
+
+env = arena_parallel_env(seed=42, ray_count=8)
+observations, infos = env.reset()
+actions = {agent: env.action_space(agent).sample() for agent in env.agents}
+next_obs, rewards, terminations, truncations, infos = env.step(actions)
+global_state = env.state()
+```
+
+### 3.8.1 Agent topology and spaces
+
+- **Agent Population**: 9 heterogeneous agents partitioned into 3 teams of 3 ($N = 9$).
+  Identifiers: `["1-1", "1-2", "1-3", "2-1", "2-2", "2-3", "3-1", "3-2", "3-3"]`.
+- **Action Space**: `Discrete(8)` for every agent. Actions index into the cartesian product of 4
+  tactical waypoints (`chase`, `flank`, `support`, `evade`) and a binary projectile trigger
+  $\{\text{hold}, \text{fire}\}$, resolved into continuous steering decisions via `action_to_decision`.
+- **Local Observation Space**: `Box(shape=(9 + K,), dtype=float32)` where $K$ is the number of
+  evenly spaced obstacle lidar rays ($K = 0$ in baseline studies, $K = 8$ with cover enabled).
+- **Centralized Global State**: `Box(shape=(45 + 9K,), dtype=float32)` concatenating all 9 agent
+  poses, headings, and survival indicators followed by agent obstacle rays.
+
+### 3.8.2 Protocol compliance
+
+`ArenaParallelEnv` implements the PettingZoo `ParallelEnv` standard:
+1. `reset(seed=None, options=None)`: Re-initializes geometry and returns initial observations and metadata.
+2. `step(actions)`: Synchronously executes joint discrete actions across alive agents, steps physical
+   kinematics and ray-cast projectile trajectories, and returns `(obs, rewards, terminations, truncations, infos)`.
+3. `state()`: Centralized environment representation for centralized critics (CTDE) and value
+   factorization mixing networks (VDN, QMIX).
+4. **Zero-Dependency Spaces**: Includes Gymnasium-compatible `Box` and `Discrete` implementations with
+   full `sample()`, `contains()`, `shape`, and `dtype` semantics, ensuring full functionality even
+   when Gymnasium/PettingZoo packages are not explicitly installed in the environment.

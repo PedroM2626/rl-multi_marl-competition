@@ -196,3 +196,66 @@ No optimizer state, no step counter, no seed, no configuration snapshot. Consequ
   accompanying `training_log.json`;
 * The one-time legacy converter uses `torch.load(weights_only=True)` to read these trusted historical
   payloads before writing the NPZ format. The training runtime does not load pickle checkpoints.
+
+## 5.8 Value Factorization Networks (VDN and QMIX)
+
+To advance beyond independent policy gradients and centralized baseline critics, the repository provides
+first-class JAX implementations of cooperative value factorization algorithms in `src/marl_arena/rl/qmix.py`
+and `src/marl_arena/rl/vdn.py`.
+
+### 5.8.1 Agent Utility Network ($Q_i$)
+
+Each agent $i \in \{1, \dots, N\}$ on a team (here $N = 3$) observes a local feature vector
+$o_i \in \mathbb{R}^{d_o}$ and predicts action-values across the discrete action space:
+
+$$Q_i(o_i, \cdot): \mathbb{R}^{d_o} \to \mathbb{R}^{|\mathcal{A}|}$$
+
+The network consists of a 2-layer MLP with ReLU activations followed by a linear projection to 8 action Q-values.
+
+### 5.8.2 Additive Factorization: VDN
+
+Value-Decomposition Networks (VDN, Sunehag et al., 2017) decompose the joint action-value function
+additively:
+
+$$Q_{tot}(\mathbf{o}, \mathbf{a}) = \sum_{i=1}^N Q_i(o_i, a_i)$$
+
+When an agent is eliminated during combat, its contribution is masked to zero ($m_i = 0$):
+
+$$Q_{tot}(\mathbf{o}, \mathbf{a}) = \sum_{i=1}^N m_i Q_i(o_i, a_i)$$
+
+Monotonicity holds trivially since $\frac{\partial Q_{tot}}{\partial Q_i} = m_i \ge 0$.
+
+### 5.8.3 Monotonic Non-linear Factorization: QMIX
+
+QMIX (Rashid et al., 2018) generalizes additive decomposition to non-linear combinations conditioned on the
+centralized global state $s \in \mathbb{R}^{d_s}$. To guarantee the **Individual-Global-Max (IGM)** condition:
+
+$$\arg\max_{\mathbf{a}} Q_{tot}(\mathbf{o}, \mathbf{a}; s) = \begin{pmatrix} \arg\max_{a_1} Q_1(o_i, a_1) \\ \vdots \\ \arg\max_{a_N} Q_N(o_N, a_N) \end{pmatrix}$$
+
+the mixing network enforces non-negative partial derivatives:
+
+$$\frac{\partial Q_{tot}}{\partial Q_i} \ge 0, \quad \forall i \in \{1, \dots, N\}$$
+
+#### Hypernetwork Architecture
+
+1. **First-Layer Weights and Biases**:
+   A hypernetwork generates non-negative weights $W_1(s)$ by taking the element-wise absolute value:
+   $$W_1(s) = \left| \text{MLP}_{\text{hyper1}}(s) \right| \in \mathbb{R}^{N \times d_{\text{embed}}}$$
+   $$b_1(s) = \text{Linear}_{\text{bias1}}(s) \in \mathbb{R}^{1 \times d_{\text{embed}}}$$
+
+   The intermediate hidden representation is formed using the monotonic $\text{ELU}$ activation:
+   $$h(s) = \text{ELU}\left( \mathbf{Q}(\mathbf{o}, \mathbf{a}) \cdot W_1(s) + b_1(s) \right)$$
+   where $\mathbf{Q}(\mathbf{o}, \mathbf{a}) = [Q_1(o_1, a_1), \dots, Q_N(o_N, a_N)] \in \mathbb{R}^{1 \times N}$.
+
+2. **Second-Layer Weights and Biases**:
+   $$W_2(s) = \left| \text{MLP}_{\text{hyper2}}(s) \right| \in \mathbb{R}^{d_{\text{embed}} \times 1}$$
+   $$b_2(s) = \text{Linear}_2\left( \text{ReLU}\left( \text{Linear}_1(s) \right) \right) \in \mathbb{R}^{1 \times 1}$$
+
+3. **Joint Action-Value Output**:
+   $$Q_{tot}(\mathbf{o}, \mathbf{a}; s) = h(s) \cdot W_2(s) + b_2(s)$$
+
+Since $W_1 \ge 0$, $W_2 \ge 0$, and $\frac{d}{dx} \text{ELU}(x) > 0$ for all $x \in \mathbb{R}$, by the chain rule:
+
+$$\frac{\partial Q_{tot}}{\partial Q_i} = \sum_{j=1}^{d_{\text{embed}}} W_{1, ij}(s) \cdot \text{ELU}'\left( z_j \right) \cdot W_{2, j}(s) \ge 0$$
+
+which guarantees that decentralized greedy action selection $\arg\max_{a_i} Q_i(o_i, a_i)$ maximizes the global joint Q-value.

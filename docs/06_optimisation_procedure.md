@@ -237,3 +237,88 @@ value clipping, return normalisation or a learning-rate schedule, the remaining 
 the optimiser rather than remove a confound. And they leave the reward and the termination rule alone,
 which [§ 4.4.2](04_mdp_formalisation.md#442-the-reward-and-the-termination-rule-are-configurable) already
 made configurable and arena v2 already measured.
+
+## 6.9 Off-policy Double Q-learning TD updates (QMIX and VDN)
+
+For value factorization regimes (`src/marl_arena/rl/qmix.py` and `src/marl_arena/rl/vdn.py`), optimization
+proceeds off-policy via temporal difference (TD) learning over multi-agent transitions stored in
+`MultiAgentReplayBuffer`.
+
+### 6.9.1 Transition Tuple and Target Calculation
+
+Transitions record the joint observations, actions, scalar team reward, and global environment states:
+$$(\mathbf{o}_t, \mathbf{a}_t, r_t, \mathbf{o}_{t+1}, s_t, s_{t+1}, d_t, \mathbf{m}_t)$$
+where $\mathbf{m}_t \in \{0, 1\}^N$ indicates alive agents.
+
+To prevent overestimation bias, Double Q-learning decouples action selection from action evaluation:
+1. **Action Selection** uses the online agent network:
+   $$a_i^* = \arg\max_{a' \in \mathcal{A}} Q_i(o'_{i}, a'; \theta_{\text{agent}})$$
+2. **Action Evaluation** uses the target agent network $\theta_{\text{agent}}^-$:
+   $$Q_i^- = Q_i(o'_i, a_i^*; \theta_{\text{agent}}^-)$$
+3. **Joint Target Value** evaluates target mixer $\theta_{\text{mixer}}^-$:
+   $$Q_{tot}^- = \text{Mixer}^-( [Q_1^-, \dots, Q_N^-], s'; \theta_{\text{mixer}}^- )$$
+4. **TD Target**:
+   $$y = r + \gamma (1 - d) Q_{tot}^-$$
+
+### 6.9.2 Loss Function and Target Smoothing
+
+The parameters $\theta = \{\theta_{\text{agent}}, \theta_{\text{mixer}}\}$ are optimized by minimizing the
+mean squared Bellman error:
+
+$$\mathcal{L}_{TD}(\theta) = \frac{1}{B} \sum_{b=1}^B \left( Q_{tot}(\mathbf{o}_b, \mathbf{a}_b; s_b; \theta) - y_b \right)^2$$
+
+Target networks are updated via Polyak exponential moving average:
+$$\theta^- \leftarrow \tau \theta + (1 - \tau) \theta^- \quad (\tau = 0.01)$$
+Gradient vectors are clipped at $\|\nabla \theta\|_2 \le 10.0$ and updated via pure JAX Adam.
+
+---
+
+## 6.10 Structured League Training and Prioritized Fictitious Self-Play
+
+Concurrent multi-agent training suffers from non-stationary dynamics and cyclic intransitivity (docs/10 § 10.1).
+To resolve this, `src/marl_arena/rl/league.py` implements a structured league architecture inspired by
+AlphaStar (Vinyals et al., 2019).
+
+### 6.10.1 Policy Roles
+
+The league structures agents into four complementary functional roles:
+1. **Main Agent**: Optimizes win rate against all opponents and exploiters, developing generalist robustness.
+2. **Main Exploiter**: Trained specifically to discover vulnerabilities and counter-strategies against the
+   active Main Agent.
+3. **League Exploiter**: Trained to exploit the entire distribution of historical policies in the league.
+4. **Historical Anchor**: Frozen checkpoints that anchor performance against historical milestones and
+   prevent catastrophic forgetting.
+
+### 6.10.2 Multi-team Elo Rating System
+
+In a 3-team match ($M = 3$), participant $i$'s expected score against the field is the average of its
+pairwise Bradley-Terry expected outcomes:
+
+$$E_i = \frac{1}{M - 1} \sum_{j \neq i} \frac{1}{1 + 10^{(R_j - R_i) / 400}}$$
+
+Given match rank placement $r_i \in \{1, 2, 3\}$, the empirical pairwise score is:
+$$S_{ij} = \begin{cases} 1.0 & r_i < r_j \\ 0.5 & r_i = r_j \\ 0.0 & r_i > r_j \end{cases}, \quad S_i = \frac{1}{M - 1} \sum_{j \neq i} S_{ij}$$
+
+Elo ratings are updated with sensitivity $K = 32.0$:
+$$R_i \leftarrow R_i + K \cdot (S_i - E_i)$$
+conserving total Elo points across the competition.
+
+### 6.10.3 Empirical Payoff Matrix and Nash Equilibrium
+
+The league maintains an empirical payoff matrix $M \in [0, 1]^{K \times K}$ recording head-to-head win rates.
+To evaluate population robustness, `PayoffMatrix.nash_equilibrium` solves the empirical symmetric zero-sum
+game $A = M - M^T$ via Fictitious Play (Brown, 1951; Robinson, 1951). Two fictitious players maintain action
+frequencies and iteratively play best responses:
+
+$$i^* = \arg\max_i (A y)_i, \quad j^* = \arg\min_j (x^T A)_j$$
+
+The empirical frequencies converge to the minimax Nash equilibrium mixed strategy $\pi^* \in \Delta(K)$.
+
+### 6.10.4 Prioritized Fictitious Self-Play (PFSP)
+
+When sampling training opponents for a focal agent, uniform random sampling wastes compute on solved
+opponents. PFSP weights candidate opponents $j$ proportionally to the focal agent's loss rate:
+
+$$w_j = \left( 1 - M_{\text{focal}, j} \right)^p$$
+
+where $p \ge 1$ concentrates matchmaking on opponents that expose the focal agent's current weaknesses.

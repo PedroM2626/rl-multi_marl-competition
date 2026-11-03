@@ -16,10 +16,10 @@ itself the measurement.
 |---|---|
 | understand what is being tested and why | [Introduction and research questions](docs/01_introduction.md) |
 | see how this relates to VDN / MAPPO / CommNet | [Related work](docs/02_related_work.md) |
-| understand the physics and combat model | [Arena system model](docs/03_arena_system_model.md) |
+| understand the physics and combat model, or use the PettingZoo environment | [Arena system model](docs/03_arena_system_model.md) |
 | see the exact state, action and reward definitions | [MDP formalisation](docs/04_mdp_formalisation.md) |
-| look up a network layer by layer | [Network architectures](docs/05_network_architectures.md) |
-| understand what PPO is and is not doing here | [Optimisation procedure](docs/06_optimisation_procedure.md) |
+| look up a network layer by layer, including QMIX and VDN | [Network architectures](docs/05_network_architectures.md) |
+| understand PPO, off-policy QMIX/VDN, and league training | [Optimisation procedure](docs/06_optimisation_procedure.md) |
 | know what the CSV columns mean | [Experimental protocol](docs/07_experimental_protocol.md) |
 | get the numbers, intervals, significance and power tests | [Results](docs/08_results.md) |
 | reproduce a run, or estimate its cost | [Reproducibility](docs/09_reproducibility.md) |
@@ -61,7 +61,7 @@ Honest summary of what is finished and what is not:
 | Study re-measured at the shipped step budget | the same twenty replicates trained to 3,000,000 steps instead of 500,000: the lead changes hands in **both** experiments (CTDE 0.429 overtakes DTE; CTDE-Comm 0.395 takes first while CTDE-VD falls to last) and no paired comparison clears the corrected bar ([§ 8.13](docs/08_results.md#budget-3m)) | same |
 | Dependency audit | The measured PyTorch lock has recorded advisories and is kept for historical reproduction ([§ 9.10](docs/09_reproducibility.md#dependency-audit)); the runtime requirements are audited and CI-gated too, with 0 advised pins since `python-dotenv`, `pytest` and `mlflow` were upgraded ([§ 9.10](docs/09_reproducibility.md#runtime-dependency-audit)) | same |
 | Gameplay clips of the trained policies | yes (`docs/assets/`) | yes |
-| Current tests<!--auto:readme-status--> | 218 passed, 1 skipped, **90 %** statements / **81 %** branches | 90 passed, 1 skipped, **79 %** statements / **66 %** branches |
+| Current tests<!--auto:readme-status--> | 241 passed, 1 skipped, **91 %** statements / **80 %** branches | 90 passed, 1 skipped, **64 %** statements / **54 %** branches |
 | Continuous integration | both suites on Ubuntu (Python 3.10 and 3.11) and Windows, a Rust parity job that cannot skip, a Docker build, tree parity, documentation links, inventory and pooled/absolute re-derivation, artefact-path portability, campaign-script syntax — and the re-derivation gate is what caught [A-42](docs/11_code_audit.md#a-committed-artefact-recorded-windows-paths) ([§ 9.4](docs/09_reproducibility.md#continuous-integration)) | same jobs |
 | Docker | n/a | built and import-smoke-tested in CI; **no end-to-end training run recorded** |
 

@@ -173,6 +173,7 @@ class ArenaSimulation:
         self.trajectory_rows: List[Dict[str, float]] = []
         self.last_match_result: MatchResult | None = None
         self.last_ppo_stats: Dict[str, object] = {}
+        self.last_rewards: Dict[str, float] = {}
         self.opponent_pool: OpponentPool | None = None
         if self.config.rl_opponent_pool_prob > 0.0:
             self.opponent_pool = OpponentPool(
@@ -894,6 +895,11 @@ class ArenaSimulation:
 
         self._advance_projectiles(dt, hit_status, scored_status)
 
+        self.last_rewards = {
+            agent.agent_id: self._reward_for_agent(agent, hit_status[agent.agent_id], scored_status[agent.agent_id])
+            for agent in self.agents
+        }
+
         for team_name, controller in self.controllers.items():
             transitions: List[TransitionRecord] = []
             for agent in self.agents:
@@ -904,7 +910,7 @@ class ArenaSimulation:
                     TransitionRecord(
                         agent_id=agent.agent_id,
                         team_name=agent.team_name,
-                        reward=self._reward_for_agent(agent, hit_status[agent.agent_id], scored_status[agent.agent_id]),
+                        reward=self.last_rewards[agent.agent_id],
                         done=not agent.alive,
                     )
                 )

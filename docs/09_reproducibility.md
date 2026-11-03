@@ -140,7 +140,7 @@ of them in the same place.
 | `python scripts/train_rl.py --seed S` | 1 | Headless JAX PPO training; seeded smoke path verified, and the full study re-trained on it ([§ 8.14](08_results.md#v3)) |
 | `python main.py` | 1 | Ursina 3D window, greedy policies loaded from `data/checkpoints/`; demo matches record under `data/demo/`, not the versioned metrics tree |
 | `python scripts/plot_metrics.py` | 1 | Reads `data/metrics/summary.json` → `exports/metrics/` |
-| `python -m pytest tests/ -q`<!--auto:cmd-exp1--> | 1 | 218 passed, 1 skipped (verified 2026-11-02) |
+| `python -m pytest tests/ -q`<!--auto:cmd-exp1--> | 1 | 241 passed, 1 skipped (verified 2026-11-02) |
 | `python scripts/check_runtime.py` | either | Refuses an interpreter that is not the JAX pin + Rust extension; campaign scripts call it through `scripts/_runtime.sh` |
 | `cd ctde_arena && python scripts/train_rl.py` | 2 | Same, plus MLflow scalar and checkpoint-artefact logging |
 | `cd ctde_arena && mlflow ui --backend-store-uri file:./mlruns` | 2 | Tracking UI |
@@ -267,9 +267,9 @@ used to be typed, and went stale with every new test:
 <!--auto:pytest-block-->
 ```
 $ python -m pytest tests/ -q
-218 passed, 1 skipped in 91.02s
+241 passed, 1 skipped in 65.26s
 $ cd ctde_arena && python -m pytest tests/ -q
-90 passed, 1 skipped in 22.99s
+90 passed, 1 skipped in 15.22s
 ```
 <!--/auto-->
 
@@ -297,8 +297,8 @@ previous implementation recorded:
 
 | Tree | Statements | Missing | Statement | Branch | Runtime measured |
 |---|---:|---:|---:|---:|---|
-| Experiment 1<!--auto:cov-exp1--> | 2,275 | 234 | **90 %** | **81 %** | JAX/Rust |
-| Experiment 2 (`ctde_arena/`)<!--auto:cov-exp2--> | 2,275 | 481 | **79 %** | **66 %** | JAX/Rust |
+| Experiment 1<!--auto:cov-exp1--> | 2,849 | 254 | **91 %** | **80 %** | JAX/Rust |
+| Experiment 2 (`ctde_arena/`)<!--auto:cov-exp2--> | 2,849 | 1015 | **64 %** | **54 %** | JAX/Rust |
 | Experiment 1 | 1,548 | 91 | 94 % | — | PyTorch, historical |
 | Experiment 2 (`ctde_arena/`) | 1,660 | 187 | 89 % | — | PyTorch, historical |
 
