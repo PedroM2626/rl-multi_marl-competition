@@ -1,0 +1,92 @@
+[
+  {
+    "rank": 1,
+    "policy_id": "main_ctde",
+    "role": "main_agent",
+    "elo": 1404.6,
+    "matches": 120,
+    "wins": 58,
+    "win_rate": 0.483,
+    "nash_weight": 0.996
+  },
+  {
+    "rank": 2,
+    "policy_id": "anchor_main_ctde_g6",
+    "role": "historical_anchor",
+    "elo": 1404.6,
+    "matches": 120,
+    "wins": 58,
+    "win_rate": 0.483,
+    "nash_weight": 0.0005
+  },
+  {
+    "rank": 3,
+    "policy_id": "exploiter_main_ctde_g6",
+    "role": "main_exploiter",
+    "elo": 1404.6,
+    "matches": 120,
+    "wins": 58,
+    "win_rate": 0.483,
+    "nash_weight": 0.0005
+  },
+  {
+    "rank": 4,
+    "policy_id": "anchor_main_ctde_g4",
+    "role": "historical_anchor",
+    "elo": 1368.3,
+    "matches": 130,
+    "wins": 60,
+    "win_rate": 0.462,
+    "nash_weight": 0.0005
+  },
+  {
+    "rank": 5,
+    "policy_id": "exploiter_main_ctde_g4",
+    "role": "main_exploiter",
+    "elo": 1282.6,
+    "matches": 130,
+    "wins": 57,
+    "win_rate": 0.438,
+    "nash_weight": 0.0005
+  },
+  {
+    "rank": 6,
+    "policy_id": "main_qmix",
+    "role": "main_agent",
+    "elo": 1252.3,
+    "matches": 140,
+    "wins": 34,
+    "win_rate": 0.243,
+    "nash_weight": 0.0005
+  },
+  {
+    "rank": 7,
+    "policy_id": "anchor_main_vdn_g2",
+    "role": "historical_anchor",
+    "elo": 1176.7,
+    "matches": 100,
+    "wins": 35,
+    "win_rate": 0.35,
+    "nash_weight": 0.0005
+  },
+  {
+    "rank": 8,
+    "policy_id": "exploiter_main_vdn_g2",
+    "role": "main_exploiter",
+    "elo": 1166.7,
+    "matches": 90,
+    "wins": 32,
+    "win_rate": 0.356,
+    "nash_weight": 0.0005
+  },
+  {
+    "rank": 9,
+    "policy_id": "main_vdn",
+    "role": "main_agent",
+    "elo": 1109.4,
+    "matches": 150,
+    "wins": 44,
+    "win_rate": 0.293,
+    "nash_weight": 0.0005
+  }
+]

@@ -1,0 +1,11 @@
+{
+  "main_qmix": 0.0004977600796416127,
+  "main_vdn": 0.0004977600796416127,
+  "main_ctde": 0.9960179193628671,
+  "anchor_main_vdn_g2": 0.0004977600796416127,
+  "exploiter_main_vdn_g2": 0.0004977600796416127,
+  "anchor_main_ctde_g4": 0.0004977600796416127,
+  "exploiter_main_ctde_g4": 0.0004977600796416127,
+  "anchor_main_ctde_g6": 0.0004977600796416127,
+  "exploiter_main_ctde_g6": 0.0004977600796416127
+}

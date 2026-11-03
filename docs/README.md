@@ -17,7 +17,7 @@ Read them in order if you want the full argument; jump directly if you only need
 | 5 | [Network architectures](05_network_architectures.md) | Layer-by-layer specification and parameter counts for all six paradigms; value factorization (VDN, QMIX) |
 | 6 | [Optimisation procedure](06_optimisation_procedure.md) | PPO objective, GAE, the three update paths, hyperparameters, off-policy TD updates (VDN, QMIX), structured league training and PFSP |
 | 7 | [Experimental protocol](07_experimental_protocol.md) | Protocol, domain randomisation, metric definitions with formulas, artefact schemas |
-| 8 | [Results](08_results.md) | The replicated study (primary), the historical single-seed runs, held-out learning curves, significance tests at both units of analysis, and a power analysis |
+| 8 | [Results](08_results.md) | The replicated study (primary), historical runs, held-out curves, power analysis, QMIX/VDN comparative benchmark (§ 8.16), and Structured League Training with Nash equilibrium (§ 8.17) |
 | 9 | [Reproducibility](09_reproducibility.md) | Environment setup, commands, measured runtime and cost, artefact inventory with checksums |
 | 10 | [Threats to validity](10_threats_to_validity.md) | Internal, construct, external and statistical validity — the limitations section |
 | 11 | [Code audit](11_code_audit.md) | Defects found by inspection and by execution, each with a reproduction command |

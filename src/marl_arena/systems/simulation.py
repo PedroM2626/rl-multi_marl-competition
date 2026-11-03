@@ -144,6 +144,7 @@ class ArenaSimulation:
         domain_randomization: bool | None = None,
         load_checkpoints: bool = True,
         paradigm_rotation: int | None = None,
+        controllers: dict | None = None,
     ) -> None:
         self.config = CONFIG
         self.seed = self.config.random_seed if seed is None else seed
@@ -154,7 +155,11 @@ class ArenaSimulation:
         self.domain_randomization = (
             self.config.domain_randomization if domain_randomization is None else domain_randomization
         )
-        self.controllers = build_controllers(self.seed, load_checkpoints, self.paradigm_rotation)
+        self.controllers = (
+            controllers
+            if controllers is not None
+            else build_controllers(self.seed, load_checkpoints, self.paradigm_rotation)
+        )
         self.cumulative_metrics = {
             team_name: TeamMetrics(team_name=team_name, paradigm=paradigm)
             for team_name, paradigm, _ in team_meta(self.paradigm_rotation)

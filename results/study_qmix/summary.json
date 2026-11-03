@@ -1,0 +1,20 @@
+{
+  "CTDE": {
+    "mean_win_rate": 0.6,
+    "std_win_rate": 0.3771236166328254,
+    "mean_eliminations": 3.244444444444445,
+    "replicates": 3
+  },
+  "QMIX": {
+    "mean_win_rate": 0.044444444444444446,
+    "std_win_rate": 0.06285393610547088,
+    "mean_eliminations": 1.0888888888888888,
+    "replicates": 3
+  },
+  "VDN": {
+    "mean_win_rate": 0.3333333333333333,
+    "std_win_rate": 0.282842712474619,
+    "mean_eliminations": 1.4444444444444446,
+    "replicates": 3
+  }
+}
