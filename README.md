@@ -8,7 +8,7 @@ itself the measurement.
 
 > **Full technical documentation lives in [`docs/`](docs/README.md)** — system model, MDP
 > formalisation, architectures, optimisation, protocol, results with confidence intervals and power
-> analysis, reproducibility, limitations, and a 58-item code audit. This file is the quick start.
+> analysis, reproducibility, limitations, and a 60-item code audit. This file is the quick start.
 
 ## Documentation
 
@@ -310,7 +310,7 @@ checkout holds pointer files and nothing that loads a policy will run.
 | `python scripts/run_experiment.py --seed 1 --steps 500000 --out data/runs/exp1_seed1` | either | One replicate: train, then held-out greedy evaluation |
 | `python scripts/run_study.py --steps 500000 --seeds 1,2,3,4,5,6,7,8,9,10 --jobs 20` | root | Fan both experiments out and collect `results/study/` |
 | `python scripts/report_study.py` | root | All study tables, paired tests, Fisher tests and forward power |
-| `python scripts/plot_study.py` | root | `results/study/learning_curves.png` |
+| `python scripts/plot_study.py --runs-dir <runs> --out <results>` | root | Learning curves of a campaign evaluated after A-60 (the PyTorch study's were withdrawn) |
 | `python scripts/random_baseline.py --matches 300 --policy uniform` | either | Untrained reference point |
 | `python scripts/promote_run.py --experiment exp1 --seed median` | root | Copy one replicate into the versioned `data/` |
 | `bash scripts/run_item16_campaign.sh` | root | The v3 checkpoints on the round-robin, random and scripted scales, then the two single-key arms ([§ 8.14](docs/08_results.md#which-remedy)); `bash scripts/run_remedy_readout.sh` re-reads their checkpoints with the key flipped in the evaluation |
@@ -416,7 +416,7 @@ and a positive value samples the policy's softmax at that temperature
 ├── tests/                      # counts in the status table above; incl. tree-parity, collision geometry, the round-robin statistics, the checkpoint-archive pairing and artefact-path portability
 ├── data/                       # experiment 1: promoted replicate + historical_100k/ + PROVENANCE.json
 ├── results/
-│   ├── study/                  # per_seed_metrics.csv, analysis.json, learning_curves.png
+│   ├── study/                  # per_seed_metrics.csv, analysis.json
 │   ├── study_jax/  study_v3/   # the JAX re-training and the v3 study (§ 8.14)
 │   ├── readout_remedies/       # the same checkpoints re-read with a slot remedy flipped in the evaluation
 │   ├── study_v2/  study_3m/    # arena v2 and the 3 M-step budget

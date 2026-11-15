@@ -62,10 +62,17 @@ ARMS = {
                     "scratch": "runs_jax_spawn_cycle", "baseline": "results/study_jax"},
     "symmetric": {"overrides": {"ARENA_LAYOUT": "symmetric"},
                   "scratch": "runs_jax_symmetric", "baseline": "results/study_jax"},
+    # QMIX / VDN / CTDE (docs/08 § 8.16): one experiment ("exp3", the root tree) rather than two, with the arms named by
+    # PARADIGM_CYCLE. The matched arm's target is CTDE's actor plus critic at width 128 (74,506 parameters).
+    "qmix_matched": {"overrides": {"PARADIGM_CYCLE": "QMIX,VDN,CTDE", "RL_PARAM_TARGET": "74506"},
+                     "scratch": "runs_qmix_matched", "baseline": None, "experiments": ("exp3",)},
+    "qmix_width128": {"overrides": {"PARADIGM_CYCLE": "QMIX,VDN,CTDE", "RL_HIDDEN_DIM": "128"},
+                      "scratch": "runs_qmix_width128", "baseline": "results/study_qmix_matched",
+                      "experiments": ("exp3",)},
 }
 EXPERIMENTS = ("exp1", "exp2")
 # Experiment 2's scratch tree is inside ctde_arena/, which is where its runs were written.
-SCRATCH_ROOT = {"exp1": ROOT, "exp2": ROOT / "ctde_arena"}
+SCRATCH_ROOT = {"exp1": ROOT, "exp2": ROOT / "ctde_arena", "exp3": ROOT}
 
 
 def sha256(path: Path) -> str:
@@ -121,6 +128,13 @@ def actor_shape(path: Path) -> tuple[int | None, int]:
         import numpy as np
 
         with np.load(path) as stored:
+            if any(name.startswith("online::") for name in stored.files):
+                # A QMIX / VDN team (controllers/qmix_controller.py): the executed network is `online::agent`,
+                # three dense layers whose kernels are stored [in, out], so the width is fc1's column count.
+                # `online::mixer` (QMIX only) is training-time machinery and is not part of the actor.
+                agent = {name: stored[name] for name in stored.files if name.startswith("online::agent::")}
+                width = int(agent["online::agent::fc1::kernel"].shape[1])
+                return width, sum(int(array.size) for array in agent.values())
             prefix = "actor::"
             actor = {name[len(prefix):]: stored[name] for name in stored.files if name.startswith(prefix)}
     widths = {int(tensor.shape[0]) for name, tensor in actor.items()
@@ -228,7 +242,8 @@ def main() -> None:
                    "other than the campaign script.",
         "produced_by": "no_dr / narrow_64 / wide_256: bash scripts/run_ablation_campaign.sh, then bash "
                        "scripts/run_no_dr_extension.sh for the seeds no_dr carries past three; v3: bash "
-                       "scripts/run_v3_campaign.sh; spawn_cycle / symmetric: bash scripts/run_item16_campaign.sh",
+                       "scripts/run_v3_campaign.sh; spawn_cycle / symmetric: bash scripts/run_item16_campaign.sh; qmix_matched / "
+                       "qmix_width128: bash scripts/run_item19_campaign.sh",
         "baseline": "each arm's 'baseline' field: results/study (PyTorch, both experiments, 500000 steps, "
                     "domain randomisation on, RL_HIDDEN_DIM=128, seeds 1-10) for the PyTorch-era arms, "
                     "results/study_jax (the same on the JAX runtime) for v3 and the single-key arms",
@@ -250,7 +265,7 @@ def main() -> None:
         overrides = ARMS[arm]["overrides"]
         sets: dict[str, object] = {}
         discovered: dict[str, list[int]] = {}
-        for experiment in EXPERIMENTS:
+        for experiment in ARMS[arm].get("experiments", EXPERIMENTS):
             seeds = completed_seeds(arm, experiment)
             discovered[experiment] = seeds
             if not seeds:

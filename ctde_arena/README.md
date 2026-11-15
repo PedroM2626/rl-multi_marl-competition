@@ -226,10 +226,10 @@ the two, and both readings imply the same operational conclusion — the old ran
 architectures.
 
 The hypothesis this experiment was built around, that Comm needs more steps than the others because messages
-must become informative before they help, is not supported either — and its *trajectory* is not stable enough
-to test. At 25 % of the budget Comm was the **best** arm in the 5-seed study (0.650) and the **worst** here
-(0.190); there it drifted down, here it drifts up (+0.141). When the sign of a learning curve flips on the
-replicate count, the curve is measuring initialisation.
+must become informative before they help, is not supported by the final evaluations -- and its *trajectory*
+cannot be tested from this study at all: the intermediate curve points measured untrained networks
+([A-60](../docs/11_code_audit.md#the-intermediate-learning-curve-points-measured-untrained-networks)). The 25 % values quoted here before (0.650 in the 5-seed study, 0.190 here) were
+initialisations, which is why their order and sign flipped.
 
 ### On a common opponent pool with experiment 1
 The three variants here only ever fight each other, so their ranking is conditional on that.

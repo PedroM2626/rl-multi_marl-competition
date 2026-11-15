@@ -231,8 +231,10 @@ applied to the original single-seed evidence, and left three that no amount of r
    in the published tables was spawn-assignment artifact ([§ 8.14](08_results.md#which-remedy)).
 7. **Budget still short of the hypothesis being tested.** The claim that CTDE-Comm needs more steps than
    the others is tested at 500 k steps; if it is still improving at the end of that budget, the answer is
-   "not yet", not "no". The evidence now points the other way: at 500 k steps three of six arms are best
-   at their *earliest* checkpoint ([§ 8.1](08_results.md#replicated-study)).
+   "not yet", not "no". The study's intermediate checkpoints cannot test it -- its learning-curve points
+   measured untrained networks ([A-60](11_code_audit.md#the-intermediate-learning-curve-points-measured-untrained-networks)) -- and the one budget comparison that exists, the 3 M arm,
+   changes the endpoint ordering without saying how the approach to it looked
+   ([§ 8.13](08_results.md#budget-3m)).
 8. **No effect sizes with uncertainty on the secondary metrics.** Eliminations per match, survival and
    accuracy are reported as pooled means without intervals.
    **Fixed:** `report_study.py` prints each with a 95 % bootstrap interval over replicates (10,000

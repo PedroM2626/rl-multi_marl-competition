@@ -72,7 +72,6 @@ Experiment 1's artefacts were themselves only committed on 2026-09-27 — before
 |---|---|
 | `results/study/per_seed_metrics.csv` | `python scripts/run_study.py --steps 500000 --seeds 1,2,3,4,5,6,7,8,9,10 --jobs 20 --eval-matches 150` |
 | The tables in [§ Results](08_results.md#replicated-study) | `python scripts/report_study.py` |
-| `results/study/learning_curves.png` | `python scripts/plot_study.py` |
 | [§ 8.9](08_results.md#random-baseline) untrained baselines | `python scripts/random_baseline.py --matches 300 --policy greedy` and `--policy uniform`, in each tree |
 | The leave-one-out table in [§ 8.1](08_results.md#leave-one-out) | `report_study.paired_t` over the per-seed matrix with one replicate dropped |
 | The `--seed median` choice in [§ 9.7](09_reproducibility.md#97-artefact-inventory) | `python scripts/promote_run.py --experiment exp1 --list` |

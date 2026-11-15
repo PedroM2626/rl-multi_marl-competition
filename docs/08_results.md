@@ -4,7 +4,7 @@ All numbers in this chapter are recomputed from artefacts in the repository, by 
 hand. The mapping from section to command is in
 [§ Reproducing the numbers](README.md#reproducing-the-numbers); the ones this chapter depends on are
 `scripts/report_study.py` (every study table, the paired *t* and Fisher tests, and the forward-power
-table), `scripts/plot_study.py` (`results/study/learning_curves.png`), `scripts/random_baseline.py`
+table), `scripts/plot_study.py` `scripts/random_baseline.py`
 ([§ 8.9](#random-baseline)), `scripts/run_cross_arena.py` + `scripts/report_cross_arena.py`
 ([§ 8.10](#cross-arena)), `scripts/run_absolute_eval.py` ([§ 8.11](#absolute-strength)),
 `scripts/run_study.py` again for the arena-v2 and ablation campaigns ([§ 8.12](#arena-v2),
@@ -427,42 +427,35 @@ Two readings are possible and this data cannot separate them:
 Both readings imply the same operational conclusion: **the historical rankings were not properties of the
 architectures.**
 
-### Learning curves
+### Learning curves <a name="learning-curves"></a>
 
-![Held-out learning curves](../results/study/learning_curves.png)
+**Withdrawn: the study's intermediate learning-curve points measured untrained networks**
+([A-60](11_code_audit.md#the-intermediate-learning-curve-points-measured-untrained-networks)). This section used to show a figure, a table of every arm's 25 / 50 / 75 / 100 % win rate, and
+three conclusions drawn from them. None of the three survives.
 
-*Mean over 10 replicates (thick line) with every individual replicate shown (pale points). The dashed line
-is the 1/3 three-way chance level. Curve points are held-out greedy evaluations of intermediate checkpoints,
-so unlike the historical training-time metrics they are comparable across fractions.*
+*What went wrong.* `run_experiment.py` played each intermediate point at `replicate_seed + 5000`. The simulation
+seats the paradigms by `seed % 3` and a checkpoint is named by slot and paradigm, so that stream seated them
+differently from the run, found none of the run's checkpoints, and all three teams played freshly initialised
+networks. The control that shows it: evaluating the *final* 500,000-step checkpoints of a committed JAX-study run
+(`exp1_seed2`) the way the curve points were evaluated returns 0.05 / 0.917 / 0.0, the identical numbers that run's
+25, 50 and 75 % points show. A point that does not depend on the weights is not a measurement of learning. The
+final evaluation, at `seed + 9000`, keeps the run's rotation (9000 is a multiple of 3) and was never affected:
+every headline table of this chapter is a final evaluation.
 
-| Paradigm | 25 % | 50 % | 75 % | 100 % | Change 25 → 100 |
-|---|---:|---:|---:|---:|---:|
-| **Exp. 1** DTE | 0.465 | 0.130 | 0.243 | 0.351 | −0.114 |
-| CTDE | 0.130 | 0.427 | 0.467 | 0.383 | +0.253 |
-| CTE | 0.378 | 0.280 | 0.225 | 0.229 | −0.148 |
-| **Exp. 2** CTDE-VD | 0.330 | 0.345 | 0.287 | 0.367 | +0.037 |
-| CTDE-Comm | 0.190 | 0.335 | 0.258 | 0.331 | +0.141 |
-| CTDE-CAC | 0.425 | 0.095 | 0.212 | 0.282 | −0.143 |
+*What is withdrawn.* The figure `results/study/learning_curves.png` and its arena-v2 twin (both deleted), the
+table, and three statements: that "no curve is monotone"; that "three of six arms are best at the earliest
+checkpoint", read as "what a degenerate-basin process looks like"; and that CTDE-Comm's trajectory changed sign
+between the 5-seed and the 10-seed study. The last turns out to have been right for a reason the study did not know:
+a curve whose points are initialisations changes sign with the draw. The 100 % column was a mixture of the
+mismatched 60-match point and the 150-match final evaluation, which is why it differed from the headline means.
+The same defect voids the drift columns of [§ 8.13's 3 M arm](#budget-3m) and every statement that cited these
+curves ([§ 8.7](#drift), docs/10 item 7, the `ctde_arena` README).
 
-The 100 % column is the 60-match curve point, not the 150-match final evaluation, so it differs from the
-headline means in the tables above by sampling noise (e.g. exp-1 CTDE: 0.383 here, 0.326 there). Each point
-is 60 matches per replicate, giving a per-point binomial SE near 0.06 and an SE of the 10-replicate mean near
-0.02 *if* replicates agreed; they do not, and the between-replicate spread dominates by roughly an order of
-magnitude.
-
-No curve is monotone. Three of six arms are best at the *earliest* checkpoint (DTE 0.465 at 25 %, CTE 0.378
-at 25 %, CAC 0.425 at 25 %) and finish lower, which is what a degenerate-basin process looks like: early
-policies are near-uniform and lose to each other in varied ways, then some runs settle into a fixed
-attractor.
-
-> **The project's central hypothesis about communication is still not supported, in a new way.** The claim —
-> inherited from the original README — was that CTDE-Comm needs more steps than the others because messages
-> must become informative before they help. In the 5-seed study Comm was *worst* at 25 % (0.650) and drifted
-> down. With 10 replicates it is *worst* again at 25 % (0.190) but now drifts **up** (+0.141) — the sign of
-> the trajectory flipped when the replicate count changed, which is itself the answer: the curve shape is
-> not a property of the architecture. The one stable statement is the negative one: at 500,000 steps,
-> Comm's advantage is not the monotone growth the hypothesis predicts, and VD's is barely any growth at all
-> (+0.037).
+*What replaces it.* For the PyTorch study, nothing: its runtime is gone and each intermediate checkpoint was
+overwritten by the next, so its curves cannot be re-derived. The instrument is fixed -- both evaluation offsets are
+now multiples of 3, `main` refuses any that is not, and a summary records
+`curve_evaluated_at_training_rotation` -- and `scripts/plot_study.py` and `scripts/analyse_budget.py` keep only the
+final point of any run that does not.
 
 ### Component metrics moved far more than the ranking <a name="component-metrics-moved-far-more-than-the-ranking"></a>
 
@@ -717,9 +710,9 @@ architecture learned to be better".
 | Comm | 0.130 | 0.043 | 0.217 | 0.300 | **+0.174** |
 
 The historical data appeared to support the project's hypothesis here: Comm started worst by a wide margin
-and improved the most. The held-out curves in [§ 8.1](#learning-curves) show the opposite sign — Comm starts
-best and declines — so this apparent improvement was an artefact of either the broken control law or of
-measuring a training-time running average rather than a frozen policy.
+and improved the most. The held-out curves of [§ 8.1](#learning-curves) were meant to settle it and cannot
+(they measured untrained networks, [A-60](11_code_audit.md#the-intermediate-learning-curve-points-measured-untrained-networks)), so whether this improvement was real is not answered by
+the study's intermediate points; the final evaluations place Comm in the middle (0.331).
 
 ## 8.8 What MLflow actually contains <a name="mlflow-content"></a>
 
@@ -1850,26 +1843,17 @@ complete inversion — its leader falls to last while its second rises to first.
 the open-work list, and it is also a statement about the 500 k ordering itself: an estimate at one budget, not
 a property of the architectures.
 
-**Does CTDE-Comm's late improvement continue? The endpoint moved; the shape did not.** Each run holds out at
-25 / 50 / 75 / 100 % of *its own* budget, so the two rows cannot share an x-axis — 25 % of 3,000,000 is
-750,000 steps, more than half again the whole committed budget — and what is comparable is drift within a
-budget:
-
-| Experiment | Arm | 3 M curve, 25 % → 100 % | drift, 500 k | drift, 3 M |
-|---|---|---|---:|---:|
-| exp1 | CTDE | 0.238 → 0.208 → 0.273 → 0.429 | +0.196 | +0.190 |
-| exp1 | CTE | 0.313 → 0.272 → 0.088 → 0.159 | −0.126 | −0.154 |
-| exp1 | DTE | 0.357 → 0.450 → 0.463 → 0.365 | −0.084 | +0.008 |
-| exp2 | CTDE-CAC | 0.442 → 0.207 → 0.487 → 0.290 | −0.143 | −0.152 |
-| exp2 | CTDE-Comm | 0.275 → 0.387 → 0.113 → 0.395 | +0.141 | +0.120 |
-| exp2 | CTDE-VD | 0.182 → 0.290 → 0.172 → 0.277 | +0.037 | +0.096 |
-
-Comm's drift is +0.141 at the short budget and +0.120 at the long one — statistically the same shape — while
-its endpoint rises from 0.331 to 0.395. Its 75 % point, 0.113, is lower than anything else in its row: six
-times the budget bought a higher endpoint, not a smoother curve. The hypothesis that communication needs time
-to bootstrap is therefore neither confirmed nor refuted here. It survives as one arm ending first in one of
-two experiments, on ten seeds, with a paired *p* of 0.462 — which is precisely the weakness the rest of this
-chapter has been documenting about single-budget readings, now demonstrated on the budget itself.
+**Does CTDE-Comm's late improvement continue? Only the endpoint can be read.** Its endpoint moves from 0.331 at
+500 k to 0.395 at 3 M (paired *p* = 0.462; the 3 M value is below the 500 k one on 5 of 10 seeds). The shape of
+the approach cannot be read at all: each run held out at 25 / 50 / 75 / 100 % of *its own* budget, and the
+intermediate points of every run in this arm and in the 500 k study it is paired against played untrained networks
+([A-60](11_code_audit.md#the-intermediate-learning-curve-points-measured-untrained-networks)), so `budget_analysis.json` now carries only the final point and no drift. An earlier version of
+this section compared within-budget drifts (+0.141 at 500 k against +0.120 at 3 M) and a 75 % point of 0.113;
+those were differences between random initialisations. Whether communication needs time to bootstrap is therefore
+neither confirmed nor refuted here: it survives as one arm ending first in one of two experiments, on ten seeds,
+with a paired *p* of 0.462, which is precisely the weakness the rest of this chapter documents about single-budget
+readings, now demonstrated on the budget itself. The intermediate 3 M checkpoints were not kept, so the curve
+cannot be re-derived.
 
 **Cost, measured rather than scaled.** The campaign took **1251.1 min** of wall clock at twenty concurrent —
 10.6× the 117.5 min the 500 k × 20 study needed, for 6× the steps. Per run, 49.1 steps/s against the

@@ -159,7 +159,7 @@ of them in the same place.
 | `python scripts/report_study.py --results-dir results/study_v2 --label "arena v2"` | both | Render the study tables for any campaign directory, not just the committed one |
 | `python scripts/plot_study.py --runs-dir data/runs_v2 --out results/study_v2` | both | Draw `learning_curves.png` for any campaign directory |
 | `python scripts/report_study.py [--results-dir DIR] [--compare-to CONTROL]` | both | Render the study tables, paired tests and forward power; with `--compare-to`, the per-seed paired table for an ablation arm or arena-v2 against a control campaign |
-| `python scripts/plot_study.py` | both | Draw `results/study/learning_curves.png` |
+| `python scripts/plot_study.py --runs-dir <runs> --out <results>` | both | Draw `learning_curves.png` for a campaign whose runs carry `curve_evaluated_at_training_rotation` ([A-60](11_code_audit.md#the-intermediate-learning-curve-points-measured-untrained-networks)); the PyTorch study's figure was withdrawn |
 | `python scripts/promote_run.py --experiment exp1 --list` | 1 or 2 | Show every replicate with its L1 distance to the study means |
 | `python scripts/promote_run.py --experiment exp1 --seed median` | 1 or 2 | Copy one replicate into the versioned `data/` and write `PROVENANCE.json` |
 | `python scripts/random_baseline.py --matches 300` | either | Untrained reference point: outcome mix, durations and per-arm metrics from random policies |
@@ -647,7 +647,6 @@ outputs are pure functions of other committed files, and each was re-derived and
 | `results/cross_arena/blocks6.csv` | the first 30 of those run-directory CSVs | `scripts/combine_cross_arena.py` over the six-block subset | identical SHA-256 (`06b23f4d1419…`) |
 | `results/cross_arena/blocks6.json` | `blocks6.csv` | `scripts/report_cross_arena.py --in results/cross_arena/blocks6.csv` | deterministic, no RNG |
 | `results/cross_arena/v2_blocks.json`, `no_dr_blocks.json`, `no_dr_blocks3.json` | their own pooled CSVs | the same report over `results/cross_arena_v2_blocks/*` and `results/cross_arena_campaign/*` | deterministic; CI re-derives every pooled JSON in `results/cross_arena/` in a loop over `*blocks*.csv`, so a new campaign — or a superseded pool kept for a correction, which is what `no_dr_blocks3.*` is — is covered without editing the workflow |
-| `results/study/learning_curves.png` | `data/runs/*/evaluation/run_summary.json` | `scripts/plot_study.py --runs-dir data/runs` | identical SHA-256 (`1915d48d…`) |
 | `results/absolute_six/summary.json` | `results/absolute_six/matches.csv` | `scripts/run_absolute_eval.py --report-only --out results/absolute_six` | no matches replayed |
 | `results/absolute_ten/summary.json` | `results/absolute_ten/matches.csv` | `scripts/run_absolute_eval.py --report-only --out results/absolute_ten` | no matches replayed; this is the headline artefact, and CI re-derives every `results/absolute*` directory by glob rather than by a list |
 
@@ -662,7 +661,7 @@ inclination to replay 4,500 matches.
 
 ## 9.7 Artefact inventory
 
-Every versioned experiment artefact (820 files), with SHA-256 for integrity checking. Regenerate this section with `python scripts/report_inventory.py`; it is built from `git ls-files`, so it cannot drift from what is actually committed, and each hash is of the blob Git stores rather than of the file on disk — a text artefact checked out with CRLF on Windows hashes differently from the same committed bytes on Linux, and a reader on any platform should be able to reproduce this column.
+Every versioned experiment artefact (818 files), with SHA-256 for integrity checking. Regenerate this section with `python scripts/report_inventory.py`; it is built from `git ls-files`, so it cannot drift from what is actually committed, and each hash is of the blob Git stores rather than of the file on disk — a text artefact checked out with CRLF on Windows hashes differently from the same committed bytes on Linux, and a reader on any platform should be able to reproduce this column.
 
 **Promoted replicate.** The artefacts that match the current code. Chosen by `promote_run.py --seed median`, which is the replicate with the least L1 distance to the per-arm study means; `PROVENANCE.json` records the choice and the full run summary behind it.
 
@@ -716,7 +715,6 @@ Every versioned experiment artefact (820 files), with SHA-256 for integrity chec
 | `results/study/analysis.json` | 4,226 | `0761e5fa08f9be1cbee21f515b28eb17ad48e65b7207868bc161ce933f87527b` |
 | `results/study/coupled_tests.json` | 4,791 | `89de1c028157dfd189f81a23a8cfe89f23166f94cc84edab8c2a0bf7db99a686` |
 | `results/study/eval_match_regimes.csv` | 589,145 | `235eef5a14766b04d1abc739602caa1ae9b145761393961689aac03805d29ff7` |
-| `results/study/learning_curves.png` | 137,532 | `1915d48d117e8a96730b3659e0259e5ad6446c0fb7103d0642a6a5e7bd601cbe` |
 | `results/study/per_seed_metrics.csv` | 5,226 | `a69098a4e88eef37c1291f73b1cb2526f0d31a98c0c2c6f0da27af0263b30d17` |
 | `results/study/regime_split.json` | 5,777 | `ef7cb800f4a2f9aea949550e593eb443c60eacd74175b0ab27273bff4ba73638` |
 | `results/study/regime_summary.json` | 2,666 | `6aacb485dd644a4b0a35046f7f345f4c8463b2d4285bf12edd444a8844862608` |
@@ -1533,7 +1531,6 @@ Every versioned experiment artefact (820 files), with SHA-256 for integrity chec
 | `results/study_3m/budget_analysis.json` | 6,775 | `5eca38fea20e1e45de18fc120be857f118eca1e8f835d7c2f7d244ff0116e317` |
 | `results/study_3m/per_seed_metrics.csv` | 5,315 | `ee6ac0ae4318e8ba0e5b6119cac6232f9b46d0263f60311d93615718db21bdb4` |
 | `results/study_v2/analysis.json` | 4,222 | `44242faee5785f288be1c4eb754ddd38eca0d41d4a00822a966638772425dec8` |
-| `results/study_v2/learning_curves.png` | 70,161 | `a2f19be70612de222a47c329f44730d4de78bb29b909db5e531ea3b3219274a0` |
 | `results/study_v2/per_seed_metrics.csv` | 5,278 | `76e50a118474572b85fcaaab1d39751cdec7ff7c4aec39bad6e32754490618b3` |
 
 **Absolute-strength evaluation.** `run_absolute_eval.py` output: one trained policy against two uniform-random controllers, trained slot rotated. `absolute_ten/` is the headline — ten checkpoint sets, 750 matches per architecture, the same population as the round-robin — and `absolute/`, `absolute_blocks/` and `absolute_six/` are its one-, three- and six-set predecessors, kept because the replication ladder is the section's finding. Each `summary.json` re-derives from its `matches.csv` with `--report-only`.

@@ -78,6 +78,8 @@ Every finding below was open at some point; the status column is the current sta
 | [A-56](#a-campaign-replay-checked-only-the-width) | MED · FIXED | The replay guard compared one hidden width, so a set trained under other network-shaping keys (v3) could not be replayed correctly and the harness would have run under spawn cycling if a reader exported the training profile; every recorded override is now checked and spawn cycling is refused |
 | [A-57](#report_study-crashed-on-missing-training-metrics-in-versioned-evaluations) | LOW · FIXED | Versioned evaluations lack training-time metrics, leaving empty string cells that caused `report_study.read_metrics` to raise `ValueError`; empty fields now parse as `nan` |
 | [A-58](#the-league-campaign-trained-nothing-and-its-write-up-said-it-did) | MED · FIXED | `train_league.py` rebuilt every controller from random weights for each block and never loaded or saved a policy, yet § 8.17 reported Elo stratification, a Nash equilibrium and anchor-driven stability; § 8.16 read a 4,000-step, three-seed, unrotated-slot run as a method comparison, and four rows of § 8.17's table disagreed with `leaderboard.json`. The write-up now states what the runs are (a mechanism check and a smoke test); training a league and a real QMIX/VDN comparison are open items 18 and 19 |
+| [A-59](#qmix-and-vdn-checkpoints-could-be-saved-but-not-loaded) | MED · FIXED | `QMixTeamController.load` restored `epsilon` and the step counter and nothing else, so a loaded QMIX/VDN controller kept fresh random weights; the lifecycle test checked only the two metadata fields |
+| [A-60](#the-intermediate-learning-curve-points-measured-untrained-networks) | HIGH · FIXED | The study's intermediate learning-curve points were played at `replicate_seed + 5000`, a different paradigm rotation, found none of the run's checkpoints and measured three untrained networks; the 25/50/75 % curves of the PyTorch study, the 3 M drift table and the conclusions drawn from them are withdrawn. Final evaluations were never affected |
 
 ---
 
@@ -1293,9 +1295,9 @@ headline pool, and that is now a stated limit rather than an open task.
    steps) and `scripts/analyse_budget.py` paired them against `results/study/` on seed number.
    **The ordering is not stable across budgets:** in experiment 1 CTDE takes the lead from DTE (0.429 against
    0.365) and CTE falls to 0.159; in experiment 2 CTDE-Comm rises to first at 0.395 while the 500 k leader,
-   CTDE-VD, falls to last at 0.277. **Comm's improvement continues as a level, not as a shape** -- its
-   within-budget drift is +0.120 at 3 M against +0.141 at 500 k, while its endpoint moves from 0.331 to 0.395,
-   and its 75 % point (0.113) is the lowest value in its own row. Not one of the six paired comparisons clears
+   CTDE-VD, falls to last at 0.277. **Comm's endpoint moves from 0.331 to 0.395; whether its approach keeps its
+   shape cannot be read**, because the intermediate curve points of both budgets measured untrained networks
+   (A-60). Not one of the six paired comparisons clears
    Bonferroni at alpha = 0.00833, the closest being CTE at p = 0.030, so the finding is that a budget change
    moves the ranking further than the architecture differences do at any single budget -- which is the same
    conclusion [docs/10 § 10.2](10_threats_to_validity.md) reaches about configuration, one level up. The
@@ -1515,14 +1517,14 @@ flag that would is rejected by this jaxlib. Campaign widths of twelve and twenty
 per process was enforced by `torch.set_num_threads(1)`; under JAX the measured optimum on this host is about
 four, and that is a scheduling fact about the queue rather than a result about the arena.
 
-Thirteen entries below post-date this note (A-49 to A-58 are summarised at the end of this paragraph). A-46 is the throughput finding the port's own step was carrying:
+Fifteen entries below post-date this note (A-49 to A-60 are summarised at the end of this paragraph). A-46 is the throughput finding the port's own step was carrying:
 the batched path still dispatched five eager device ops and two syncs per team per step, and the PPO update
 synced per minibatch. A-47 is the reproducibility limit the verification for A-46 could not help finding:
 the JAX training update is not bit-deterministic under concurrent load. A-48 is the dependency-audit gap of
 the same swap: the runtime requirements that replaced the measured lock had no OSV record and no gate.
 A-49 found the dispatch A-46 had left on the inputs; A-50 records the remedies of docs/10 and the removal of
 the engine fork; A-51 extends A-47 to solo runs; A-52 measures the vectorised evaluator and keeps it out of
-the published instruments; A-53 is the configuration leak that removing the fork exposed in the study launcher, and A-54 the value-path check that removing it exposed in the batched inference; A-55 and A-56 are the two defects that versioning and replaying the v3 checkpoints exposed in the campaign tooling; A-57 is a crash in the study reporter on checkpoint sets that carry no run summary; and A-58 is a write-up that claimed league-training results from a campaign that trains nothing.
+the published instruments; A-53 is the configuration leak that removing the fork exposed in the study launcher, and A-54 the value-path check that removing it exposed in the batched inference; A-55 and A-56 are the two defects that versioning and replaying the v3 checkpoints exposed in the campaign tooling; A-57 is a crash in the study reporter on checkpoint sets that carry no run summary; A-58 is a write-up that claimed league-training results from a campaign that trains nothing; A-59 is a QMIX/VDN load that restored no weights; and A-60 is the learning-curve instrument that measured untrained networks.
 
 ## Eager device ops and per-minibatch syncs were the JAX step's own overhead
 
@@ -1844,7 +1846,7 @@ when training stops, one of three seeds reverses the order, the teams sit in fix
 wins 48.8 % of matches (A-32) with CTDE in that slot, widths are 64 against 128, and the VDN loss masks dead agents
 where the QMIX loss does not.
 
-Fixed in the write-up, not in the code: § 8.16 and § 8.17 now say what the runs are and list what they cannot support;
+Fixed in the write-up first (the QMIX loss was changed afterwards, A-59 and item 19): § 8.16 and § 8.17 now say what the runs are and list what they cannot support;
 `docs/06` § 6.10 describes the league roles as design intent and states that no league has been trained; `docs/03` no
 longer says the environment implements the PettingZoo standard (it follows the API without importing the package); the
 README and the docs index list both as mechanism checks. The campaign's results stay committed as the record of what
@@ -1854,3 +1856,59 @@ The two CI gates that the same commits would have failed are recorded here too, 
 push: `tests/test_inventory_integrity.py` (fourteen artefacts in no inventory group) and experiment 2's coverage floor,
 which fell from 76 % to 59 % when about 730 lines of engine code that only the root suite tests joined it (the floor
 is now 57, documented in `docs/09` § 9.4).
+
+## QMIX and VDN checkpoints could be saved but not loaded
+
+**A-59 · MED · FIXED**
+
+`QMixTeamController.save` writes every online weight under `online::<net>::<layer>::<kernel|bias>`, and
+`QMixTeamController.load` read the file back and restored `epsilon` and `step_counter` -- and then returned. The
+controller kept the random weights it was built with, so no QMIX or VDN checkpoint could be evaluated from disk, and
+the only evaluation that existed (the smoke test of § 8.16) used controllers still in memory. The lifecycle test
+saved and reloaded exactly those two metadata fields and asserted them, so it passed.
+
+`load` now rebuilds the parameter tree from the arrays `save` flattened it into, raises a `ValueError` that names the
+shape mismatch when the controller was built at another width, resets the target network to a copy of what was loaded
+and leaves the Adam moments to restart (they are not stored). `tests/test_qmix_factorised.py` round-trips both
+mixers and asserts the weights, the target copy and the greedy actions; the width-mismatch error is tested as well. The
+six QMIX/VDN checkpoints of `results/study_qmix/checkpoints/` were written by the unchanged `save` and load with their
+saved weights.
+
+## The intermediate learning-curve points measured untrained networks
+
+**A-60 · HIGH · FIXED**
+
+Found while pre-flighting item 19: a run whose three checkpoints were all on disk logged *"No checkpoint at
+team_2_ctde.npz; Team 2 (CTDE) starts from random initialisation"*. `run_experiment.py` plays its intermediate
+learning-curve points at `replicate_seed + 5000`. `ArenaSimulation` seats the paradigms by `seed % 3` and a checkpoint
+is named by slot and paradigm, so that stream built a different assignment than the run trained under, found none of
+its checkpoints and ran three freshly initialised networks. 5000 is not a multiple of 3 (it is 2 modulo 3), so the
+rotation differed for every seed; the final evaluation at `seed + 9000` is a multiple of 3 and kept it.
+
+Evidence, three independent ways:
+
+* All 20 logs of the JAX study carry the warning (they live in the git-ignored scratch `data/runs_jax/*.log`, so a reader
+  can check them only on the machine that trained it).
+* The three intermediate points of `exp1_seed2` are identical to the digit (Team 1 0.050, Team 2 0.917, Team 3 0.000 at
+  25, 50 and 75 %): untrained networks seeded identically play the same matches however long the run has trained.
+* The control: evaluating the *final* 500,000-step checkpoints of that run with the curve's own seed returns
+  0.05 / 0.917 / 0.0 again. `tests/test_curve_rotation.py` pins the mechanism -- the old offset loads none of three
+  checkpoints, the new one all three.
+
+What it affected: every intermediate curve point of every study that used `run_experiment.py` -- the PyTorch study's
+25/50/75 % curves and the figure built from them (`results/study/learning_curves.png`, withdrawn and deleted, with
+its arena-v2 twin), the 3 M arm's drift table, and the conclusions of § 8.1 ("no curve is monotone", "three of six arms
+are best at the earliest checkpoint"), § 8.7, § 8.13's budget arm, docs/10 item 7 and the `ctde_arena` README. What it
+did not: any final evaluation, so every headline table, the round-robin and absolute pools, and every ablation
+endpoint are as measured. (The 100 % column of the PyTorch study's curve table mixed a mismatched 60-match point with the
+150-match final one.)
+
+Fixed: both evaluation offsets are multiples of 3 (6000 for the curve, 9000 for the final), `main` refuses an offset
+that would change the rotation, `ArenaSimulation.rotation_for_seed` states the rule once, summaries record
+`curve_evaluated_at_training_rotation`, and `scripts/plot_study.py` and `scripts/analyse_budget.py` keep only the final
+point of any run that lacks it (`systems/metrics.py::trustworthy_curve_points`). `results/study_3m/budget_analysis.json`
+was regenerated: its endpoint statistics are unchanged and its curves and drifts are gone. The PyTorch study's curves
+cannot be re-derived -- its runtime is gone and each intermediate checkpoint was overwritten by the next.
+
+The warning was printed in every log and never read; a curve whose three intermediate points are the same number is a
+control the analysis could have applied.

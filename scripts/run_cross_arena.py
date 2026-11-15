@@ -49,7 +49,10 @@ def campaign_names() -> list[str]:
     """The ablation checkpoint sets that are versioned on this machine."""
     if not CAMPAIGN_MANIFEST.is_file():
         return []
-    return sorted(json.loads(CAMPAIGN_MANIFEST.read_text(encoding="utf-8"))["arms"])
+    arms = json.loads(CAMPAIGN_MANIFEST.read_text(encoding="utf-8"))["arms"]
+    # Only arms made of experiment 1's and experiment 2's replicates can be played here: the QMIX / VDN / CTDE arms
+    # ("exp3") hold off-policy teams this harness has no controller for.
+    return sorted(name for name, arm in arms.items() if {"exp1", "exp2"} <= set(arm["seeds"]))
 
 
 CAMPAIGNS = campaign_names()

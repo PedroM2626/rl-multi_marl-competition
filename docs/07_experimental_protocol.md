@@ -79,8 +79,10 @@ Three consequences worth stating explicitly:
   `training_enabled = False`, `_record_step` returns early, no rollout rows accumulate, and the
   `finish_match()` it calls performs no gradient step. Covered by
   `test_greedy_evaluation_is_deterministic_and_collects_nothing`.
-* The curve points evaluate *intermediate* checkpoints of the same run, so they show learning within a
-  replicate rather than a running average across ~10,000 different policies.
+* The curve points are meant to evaluate *intermediate* checkpoints of the same run, so that they show learning
+  within a replicate rather than a running average across ~10,000 different policies. Until
+  [A-60](11_code_audit.md#the-intermediate-learning-curve-points-measured-untrained-networks) they did not: they were played at a different rotation and measured untrained networks. Only a
+  run whose summary carries `curve_evaluated_at_training_rotation` has valid intermediate points.
 
 ## 7.3 Runs actually performed
 

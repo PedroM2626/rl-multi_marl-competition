@@ -448,9 +448,10 @@ def test_the_campaign_manifest_matches_the_weights() -> None:
         declared = int(payload["overrides"].get("RL_HIDDEN_DIM", 128))
         matched = "RL_PARAM_TARGET" in payload["overrides"]
         coverage = payload["seeds"]
+        experiments = versioning.ARMS[arm].get("experiments", ("exp1", "exp2"))
         assert {k: sorted(v) for k, v in coverage.items()} == (
-            {"exp1": [1, 2, 3], "exp2": [1, 2, 3]} if arm in ("narrow_64", "wide_256")
-            else {"exp1": list(range(1, 11)), "exp2": list(range(1, 11))}), f"{arm}: unexpected seed coverage"
+            {e: [1, 2, 3] for e in experiments} if arm in ("narrow_64", "wide_256")
+            else {e: list(range(1, 11)) for e in experiments}), f"{arm}: unexpected seed coverage"
         sets += len(payload["sets"])
         assert len(payload["sets"]) == sum(len(v) for v in coverage.values()), \
             f"{arm}: the manifest lists seeds it did not version"
