@@ -90,7 +90,9 @@ def test_the_regime_seed_offset_is_the_study_s() -> None:
 
 def test_the_seed_offset_is_the_study_s() -> None:
     """`evaluate(args.eval_matches, args.seed + 9000)` is the published held-out stream."""
-    assert "args.seed + 9000" in _source("run_experiment.py")
+    source = _source("run_experiment.py")
+    assert "FINAL_SEED_OFFSET = 9000" in source
+    assert "evaluate(args.eval_matches, args.seed + FINAL_SEED_OFFSET)" in source
     readout = _source("eval_readout.py")
     assert 'default=9000' in readout, "the offset must default to the study's, not to something new"
     assert "evaluate(args.matches, seed + args.seed_offset)" in readout

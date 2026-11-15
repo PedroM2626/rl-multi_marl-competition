@@ -23,6 +23,14 @@ if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
 
+# Which match stream each held-out evaluation plays. `ArenaSimulation` rotates the paradigm-to-slot assignment by
+# `seed % 3`, and a checkpoint is named by slot and paradigm, so an evaluation seed that is not congruent to the
+# replicate's own seed modulo 3 builds a different assignment, finds none of the replicate's checkpoints and plays
+# three untrained networks (A-60). Both offsets are therefore multiples of 3; `main` refuses any that is not.
+CURVE_SEED_OFFSET = 6000
+FINAL_SEED_OFFSET = 9000
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed", type=int, required=True)
@@ -136,6 +144,10 @@ def main() -> None:
     # the runner stopped overwriting it, so a no-DR ablation would have silently re-run the control arm.
     sim = ArenaSimulation(seed=args.seed, load_checkpoints=False)
     set_rl_training(sim.controllers, True)
+    for offset in (CURVE_SEED_OFFSET, FINAL_SEED_OFFSET):
+        if ArenaSimulation.rotation_for_seed(args.seed + offset) != sim.paradigm_rotation:
+            raise SystemExit(f"evaluation seed offset {offset} would seat the paradigms differently from training "
+                             f"(rotation {sim.paradigm_rotation}), so it would load none of this run's checkpoints")
 
     started = time.time()
     eval_seconds = 0.0
@@ -149,9 +161,12 @@ def main() -> None:
         traces.append({
             "env_steps": sim.total_env_steps,
             "matches": sim.match_index,
+            # A PPO team reports its update's statistics object; a QMIX/VDN team reports a plain dict (TD loss,
+            # mean |TD error|, epsilon, buffer size), which is recorded as it is.
             "ppo_stats": {
-                team: {"policy_loss": stats.policy_loss, "value_loss": stats.value_loss,
-                       "entropy": stats.entropy, "approx_kl": stats.approx_kl}
+                team: dict(stats) if isinstance(stats, dict)
+                else {"policy_loss": stats.policy_loss, "value_loss": stats.value_loss,
+                      "entropy": stats.entropy, "approx_kl": stats.approx_kl}
                 for team, stats in sim.last_ppo_stats.items()
             },
         })
@@ -167,7 +182,7 @@ def main() -> None:
             while next_curve < len(fractions) and sim.total_env_steps >= fractions[next_curve] * args.steps:
                 save_rl_checkpoints(sim.controllers)
                 eval_started = time.time()
-                point = evaluate(args.curve_matches, args.seed + 5000)
+                point = evaluate(args.curve_matches, args.seed + CURVE_SEED_OFFSET)
                 eval_seconds += time.time() - eval_started
                 curve.append({
                     "env_steps": sim.total_env_steps,
@@ -195,7 +210,7 @@ def main() -> None:
     }, indent=2), encoding="utf-8")
 
     eval_started = time.time()
-    final = evaluate(args.eval_matches, args.seed + 9000)
+    final = evaluate(args.eval_matches, args.seed + FINAL_SEED_OFFSET)
     eval_seconds += time.time() - eval_started
     curve.append({"env_steps": sim.total_env_steps, "fraction": 1.0,
                   "elapsed_seconds": round(train_seconds, 1), "per_team": final["per_team"]})
@@ -219,6 +234,10 @@ def main() -> None:
         "runtime": runtime_provenance(PROJECT_ROOT),
         "domain_randomization": sim.domain_randomization,
         "paradigm_rotation": sim.paradigm_rotation,
+        # Present only on runs whose curve points were evaluated at the training rotation (A-60). A summary
+        # without it has intermediate curve points that played untrained networks and must not be plotted.
+        "curve_seed_offset": CURVE_SEED_OFFSET,
+        "curve_evaluated_at_training_rotation": True,
         "paradigms": {name: controller.paradigm for name, controller in sim.controllers.items()},
         # Which docs/10 remedies this replicate trained under, and the width each arm actually got (they
         # differ only under RL_PARAM_TARGET), so a v3 run and a committed-arena run cannot be confused.

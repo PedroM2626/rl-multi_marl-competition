@@ -138,6 +138,11 @@ class ProjectileState:
 
 
 class ArenaSimulation:
+    @staticmethod
+    def rotation_for_seed(seed: int) -> int:
+        """The paradigm-to-slot rotation a simulation built from `seed` uses when none is passed."""
+        return seed % len(TEAM_NAMES)
+
     def __init__(
         self,
         seed: int | None = None,
@@ -149,7 +154,7 @@ class ArenaSimulation:
         self.config = CONFIG
         self.seed = self.config.random_seed if seed is None else seed
         self.paradigm_rotation = (
-            self.seed % len(TEAM_NAMES) if paradigm_rotation is None else paradigm_rotation
+            self.rotation_for_seed(self.seed) if paradigm_rotation is None else paradigm_rotation
         )
         self.rng = random.Random(self.seed)
         self.domain_randomization = (

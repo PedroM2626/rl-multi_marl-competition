@@ -80,3 +80,18 @@ class MetricsStore:
         if not self.exports_dir.exists():
             return []
         return sorted(self.exports_dir.glob("*.png"))
+
+
+def trustworthy_curve_points(summary: Dict[str, object]) -> List[Dict[str, object]]:
+    """The learning-curve points of a run summary that evaluated the run's own trained networks (A-60).
+
+    Until A-60 the intermediate points were played at a paradigm rotation different from the run's, found none of
+    its checkpoints and measured three untrained networks. A summary that records
+    `curve_evaluated_at_training_rotation` was written after the fix and every point counts. An older one keeps
+    only its last point, which `run_experiment.py` appends from the full held-out evaluation at the run's own
+    rotation; its intermediate points are dropped rather than plotted as if they were learning.
+    """
+    points = list(summary.get("curve", []))  # type: ignore[arg-type]
+    if summary.get("curve_evaluated_at_training_rotation"):
+        return points
+    return [point for point in points[-1:] if float(point["fraction"]) == 1.0]

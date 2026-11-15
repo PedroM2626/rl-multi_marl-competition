@@ -35,6 +35,15 @@ from marl_arena.systems.match_variant import paradigm_assignment
 
 
 ALL_PARADIGMS = ("CTE", "DTE", "CTDE", "CTDE-VD", "CTDE-CAC", "CTDE-Comm")
+# The value-factorised arms of docs/08 § 8.16: off-policy Q-learning teams (controllers/qmix_controller.py), selected
+# by naming them in PARADIGM_CYCLE. They are deliberately not in ALL_PARADIGMS, so `RL_PARAM_TARGET=-1` ("the
+# largest of the six PPO arms") keeps its meaning; a factorised study gives an explicit target instead.
+FACTORISED_PARADIGMS = ("QMIX", "VDN")
+# Hyper-parameters of the factorised arms. They are a single pre-chosen configuration and were not tuned (docs/08 § 8.16).
+FACTORISED_SETTINGS = {
+    "buffer_capacity": 100_000, "batch_size": 32, "learning_rate": 5e-4, "train_every": 2,
+    "epsilon_start": 1.0, "epsilon_min": 0.05, "epsilon_decay": 0.9995,
+}
 TEAM_AGENT_INDICES = {"Team 1": [0, 1, 2], "Team 2": [3, 4, 5], "Team 3": [6, 7, 8]}
 
 
@@ -74,6 +83,11 @@ def make_networks(
 
 
 def parameter_count(paradigm: str, hidden: int) -> int:
+    if paradigm in FACTORISED_PARADIGMS:
+        from marl_arena.rl.qmix import trainable_parameter_count
+
+        return trainable_parameter_count(paradigm.lower(), local_obs_dim(CONFIG.obs_obstacle_rays),
+                                         global_obs_dim(CONFIG.obs_obstacle_rays), hidden)
     actor, critic = make_networks(paradigm, "Team 1", hidden, seed=0)
     leaves = actor.parameters() + (critic.parameters() if critic is not None else [])
     return int(sum(leaf.size for leaf in leaves))
@@ -347,11 +361,24 @@ def build_controllers(
     device = resolve_device()
     assignment = paradigm_assignment(paradigm_rotation)
     return {
-        team_name: RLTeamController(
-            team_name, assignment[team_name], seed + offset, device, load_checkpoints
-        )
+        team_name: _build_controller(team_name, assignment[team_name], seed + offset, device, load_checkpoints)
         for team_name, offset in (("Team 1", 11), ("Team 2", 23), ("Team 3", 37))
     }
+
+
+def _build_controller(team_name: str, paradigm: str, seed: int, device: object, load_checkpoints: bool):
+    """A PPO team, or -- for the paradigms of FACTORISED_PARADIGMS -- an off-policy QMIX/VDN team."""
+    if paradigm not in FACTORISED_PARADIGMS:
+        return RLTeamController(team_name, paradigm, seed, device, load_checkpoints)
+    from marl_arena.controllers.qmix_controller import QMixTeamController
+
+    hidden = CONFIG.rl_hidden_dim
+    if CONFIG.rl_param_target != 0:
+        hidden = matched_hidden_dim(paradigm, CONFIG.rl_param_target)
+    return QMixTeamController(
+        team_name, paradigm=paradigm, rng_seed=seed, mixer_type=paradigm.lower(), hidden_dim=hidden,
+        gamma=CONFIG.rl_gamma, load_checkpoints=load_checkpoints, **FACTORISED_SETTINGS,
+    )
 
 
 def finish_rl_episode(controllers: dict[str, RLTeamController]) -> dict[str, object]:

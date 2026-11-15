@@ -55,6 +55,8 @@ def write_run(tree_root: Path, runs_dir: str, experiment: str, seed: int, steps:
         "train_seconds": 100.0, "paradigm_rotation": {}, "paradigms": teams, "training_cumulative": {},
         "held_out_greedy": {"matches": 150,
                             "per_team": {t: {"win_rate": final[p]} for t, p in teams.items()}},
+        # Written after A-60: the intermediate points played the run's own networks, so the reader keeps them.
+        "curve_evaluated_at_training_rotation": True,
         "curve": [{"fraction": fraction, "env_steps": int(steps * fraction), "elapsed_seconds": 1.0,
                    "per_team": {t: {"win_rate": curve[p][index]} for t, p in teams.items()}}
                   for index, fraction in enumerate(FRACTIONS)],

@@ -22,9 +22,13 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-TREES = {"exp1": ROOT, "exp2": ROOT / "ctde_arena"}
-# The arms each tree's own .env names. A run whose summary names others was configured by the wrong file.
-TREE_ARMS = {"exp1": {"CTE", "DTE", "CTDE"}, "exp2": {"CTDE-VD", "CTDE-CAC", "CTDE-Comm"}}
+TREES = {"exp1": ROOT, "exp2": ROOT / "ctde_arena", "exp3": ROOT}
+# The arms each experiment names. A run whose summary names others was configured by the wrong file. `exp3` is
+# the value-factorised comparison of docs/08 § 8.16: it runs in the root tree, and it is the launcher -- not
+# that tree's .env, which belongs to experiment 1 -- that names its arms.
+TREE_ARMS = {"exp1": {"CTE", "DTE", "CTDE"}, "exp2": {"CTDE-VD", "CTDE-CAC", "CTDE-Comm"},
+             "exp3": {"QMIX", "VDN", "CTDE"}}
+EXPERIMENT_ENV = {"exp3": {"PARADIGM_CYCLE": "QMIX,VDN,CTDE"}}
 # The environment as the caller set it, taken before anything imports the engine. Importing
 # `marl_arena.config` (the runtime check below does) loads this tree's .env into os.environ, and a child
 # inheriting that cannot override it from its own .env: experiment 2 then trained experiment 1's arms
@@ -64,8 +68,8 @@ def launch(experiment: str, tree: Path, out_dir: Path, seed: int, args: argparse
     ]
     started = time.time()
     with log_path.open("w", encoding="utf-8") as handle:
-        proc = subprocess.run(command, cwd=tree, env=LAUNCH_ENV, stdout=handle, stderr=subprocess.STDOUT,
-                              text=True)
+        proc = subprocess.run(command, cwd=tree, env={**LAUNCH_ENV, **EXPERIMENT_ENV.get(experiment, {})},
+                              stdout=handle, stderr=subprocess.STDOUT, text=True)
     return label, proc.returncode, time.time() - started, str(out_dir / label / "evaluation" / "run_summary.json")
 
 
@@ -131,7 +135,9 @@ def collect(summaries: list[str]) -> tuple[list[dict[str, object]], list[str]]:
         payload = json.loads(summary.read_text(encoding="utf-8"))
         experiment = summary.parents[1].name.split("_seed")[0]
         arms = set(payload["paradigms"].values())
-        foreign = {arm for other, names in TREE_ARMS.items() if other != experiment for arm in names} & arms
+        # An arm another experiment names and this one does not. `exp1` and `exp3` share CTDE, which is no leak.
+        known = set().union(*TREE_ARMS.values())
+        foreign = (arms - TREE_ARMS.get(experiment, arms)) & known
         if experiment in TREE_ARMS and foreign:
             raise SystemExit(f"{path} trained {sorted(foreign)}, which are not {experiment}'s arms: the run "
                              "read the other tree's configuration")

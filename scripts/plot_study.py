@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import sys
 from collections import defaultdict
 from pathlib import Path
 
@@ -20,6 +21,9 @@ os.environ.setdefault("MPLBACKEND", "Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+
+from marl_arena.systems.metrics import trustworthy_curve_points  # noqa: E402
 RUNS = ROOT / "data" / "runs"
 OUT = ROOT / "results" / "study"
 
@@ -38,7 +42,7 @@ def load(runs: Path) -> dict[str, dict[str, dict[float, list[float]]]]:
     for summary in sorted(runs.glob("*/evaluation/run_summary.json")):
         experiment = summary.parents[1].name.split("_seed")[0]
         payload = json.loads(summary.read_text(encoding="utf-8"))
-        for point in payload["curve"]:
+        for point in trustworthy_curve_points(payload):
             for team, stats in point["per_team"].items():
                 series[experiment][payload["paradigms"][team]][point["fraction"]].append(stats["win_rate"])
     return series

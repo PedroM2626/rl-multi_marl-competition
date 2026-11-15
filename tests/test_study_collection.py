@@ -199,6 +199,20 @@ def test_a_run_that_trained_the_other_trees_arms_is_refused(tmp_path: Path) -> N
 
 def test_the_launcher_hands_children_the_environment_from_before_the_engine_loaded() -> None:
     source = (SCRIPTS / "run_study.py").read_text(encoding="utf-8")
-    assert "env=LAUNCH_ENV" in source
+    assert "env={**LAUNCH_ENV" in source, "children must start from the snapshot, never from the live os.environ"
     assert source.index("LAUNCH_ENV = dict(os.environ)") < source.index("from marl_arena")
+
+
+def test_the_factorised_experiment_names_its_own_arms_and_shares_ctde_with_experiment_one(tmp_path: Path) -> None:
+    """exp3 (QMIX, VDN, CTDE) runs in the root tree under a PARADIGM_CYCLE only the launcher sets. CTDE is also
+    experiment 1's arm, which is not a leak; experiment 2's arms, or exp3's own on exp1, still are."""
+    assert run_study.TREES["exp3"] == run_study.TREES["exp1"]
+    assert run_study.EXPERIMENT_ENV["exp3"] == {"PARADIGM_CYCLE": "QMIX,VDN,CTDE"}
+    assert run_study.collect([str(_write_summary(tmp_path, "exp3", 1, "CTDE", 0.3))])[0]
+    assert run_study.collect([str(_write_summary(tmp_path, "exp3", 2, "QMIX", 0.3))])[0]
+    with pytest.raises(SystemExit, match="other tree"):
+        run_study.collect([str(_write_summary(tmp_path, "exp3", 3, "CTDE-VD", 0.3))])
+    with pytest.raises(SystemExit, match="other tree"):
+        run_study.collect([str(_write_summary(tmp_path, "exp1", 4, "QMIX", 0.3))])
+    assert run_study.collect([str(_write_summary(tmp_path, "exp1", 5, "CTDE", 0.3))])[0]
 

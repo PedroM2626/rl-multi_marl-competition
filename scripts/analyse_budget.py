@@ -25,11 +25,17 @@ import argparse
 import csv
 import importlib.util
 import json
+import os
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+os.environ.setdefault("MPLBACKEND", "Agg")  # importing the engine's metrics module imports matplotlib
+
+from marl_arena.systems.metrics import trustworthy_curve_points  # noqa: E402
+
 FRACTIONS = (0.25, 0.50, 0.75, 1.00)
 
 
@@ -66,7 +72,7 @@ def curve_by_paradigm(runs_dir: Path, experiment: str, seed: int) -> dict[str, d
                           / "run_summary.json").read_text(encoding="utf-8"))
     paradigm_of = summary["paradigms"]
     out: dict[str, dict[str, float]] = {name: {} for name in paradigm_of.values()}
-    for point in summary["curve"]:
+    for point in trustworthy_curve_points(summary):
         fraction = round(float(point["fraction"]), 2)
         for team, rates in point["per_team"].items():
             out[paradigm_of[team]][str(fraction)] = float(rates["win_rate"])

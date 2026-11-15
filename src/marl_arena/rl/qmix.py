@@ -111,6 +111,7 @@ def qmix_mixer_forward(
     params: Dict[str, Any],
     agent_qs: jax.Array,
     state: jax.Array,
+    mask: Optional[jax.Array] = None,
 ) -> jax.Array:
     """Forward pass through QMIX mixing network.
 
@@ -118,10 +119,14 @@ def qmix_mixer_forward(
         params: Mixer parameters containing hypernetworks.
         agent_qs: Individual selected agent Q-values of shape (batch, n_agents).
         state: Centralized global state of shape (batch, state_dim).
+        mask: Optional agent active mask of shape (batch, n_agents). A dead agent's Q-value is zeroed before
+            mixing, exactly as `vdn_mixer_forward` does, so the two factorisations treat dead agents alike.
 
     Returns:
         q_tot: Joint total Q-value of shape (batch,).
     """
+    if mask is not None:
+        agent_qs = agent_qs * mask
     batch_size = agent_qs.shape[0]
     n_agents = agent_qs.shape[1]
     embed_dim = params["hyper_b1"]["bias"].shape[0]
@@ -173,6 +178,31 @@ def vdn_mixer_forward(agent_qs: jax.Array, mask: Optional[jax.Array] = None) -> 
     if mask is not None:
         return jnp.sum(agent_qs * mask, axis=-1)
     return jnp.sum(agent_qs, axis=-1)
+
+
+def trainable_parameter_count(
+    mixer_type: str,
+    obs_dim: int,
+    state_dim: int,
+    hidden_dim: int,
+    embed_dim: int = 32,
+    n_agents: int = 3,
+    action_dim: int = 8,
+) -> int:
+    """Trainable parameters of one QMIX or VDN team: the agent network, plus the hypernetwork mixer for QMIX.
+
+    Target networks are copies and are not counted, the same convention `rl_controller.parameter_count` uses
+    for the PPO arms (actor plus critic, one set of weights each).
+    """
+    key = jax.random.PRNGKey(0)
+    total = sum(int(leaf.size) for leaf in jax.tree_util.tree_leaves(
+        init_agent_q_params(key, obs_dim, action_dim, hidden_dim)))
+    if mixer_type.lower() == "qmix":
+        total += sum(int(leaf.size) for leaf in jax.tree_util.tree_leaves(
+            init_qmix_mixer_params(key, n_agents, state_dim, embed_dim=embed_dim)))
+    elif mixer_type.lower() != "vdn":
+        raise ValueError(f"Unknown mixer_type '{mixer_type}'; choose 'qmix' or 'vdn'.")
+    return total
 
 
 # ---------------------------------------------------------------------------
@@ -286,7 +316,7 @@ def _td_update_step(
         if mixer_type == "vdn":
             q_tot = vdn_mixer_forward(chosen_agent_qs, batch["masks"])
         else:
-            q_tot = qmix_mixer_forward(mixer_p, chosen_agent_qs, batch["states"])
+            q_tot = qmix_mixer_forward(mixer_p, chosen_agent_qs, batch["states"], batch["masks"])
 
         # 3. Double Q target calculation
         # a* = argmax_a Q_online(s', a)
@@ -300,7 +330,9 @@ def _td_update_step(
         if mixer_type == "vdn":
             target_q_tot = vdn_mixer_forward(target_agent_qs, batch["masks"])
         else:
-            target_q_tot = qmix_mixer_forward(target_params["mixer"], target_agent_qs, batch["next_states"])
+            target_q_tot = qmix_mixer_forward(
+                target_params["mixer"], target_agent_qs, batch["next_states"], batch["masks"]
+            )
 
         # TD target: y = r + gamma * (1 - done) * Q_target
         td_target = batch["rewards"] + gamma * (1.0 - batch["dones"]) * target_q_tot

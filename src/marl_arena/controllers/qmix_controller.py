@@ -11,6 +11,8 @@ import tempfile
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
+import jax
+import jax.numpy as jnp
 import numpy as np
 
 from marl_arena.config import CONFIG
@@ -55,6 +57,7 @@ class QMixTeamController(BaseTeamController):
         self.state_dim = global_obs_dim(self.ray_count)
         self.n_agents = 3
 
+        self.hidden_dim = int(hidden_dim)
         self.batch_size = batch_size
         self.train_every = train_every
         self.epsilon = epsilon_start
@@ -313,3 +316,32 @@ class QMixTeamController(BaseTeamController):
                 meta = json.loads(str(saved["__metadata__"]))
                 self.epsilon = meta.get("epsilon", self.epsilon)
                 self.step_counter = meta.get("step_counter", self.step_counter)
+            # Until A-59 only the two metadata fields above were restored: a loaded controller kept its fresh
+            # random weights, so no QMIX/VDN checkpoint could be evaluated from disk.
+            restored = {
+                net_key: {
+                    name: self._restore_leaf(saved, f"online::{net_key}::{name}", value)
+                    for name, value in net_params.items()
+                }
+                for net_key, net_params in self.trainer.online_params.items()
+            }
+        self.trainer.online_params = restored
+        # The target network starts as a copy of what was saved; the Adam moments are not stored, so they restart.
+        self.trainer.target_params = jax.tree_util.tree_map(lambda leaf: jnp.copy(leaf), restored)
+
+    @classmethod
+    def _restore_leaf(cls, saved: Any, prefix: str, template: Any) -> Any:
+        """Rebuild one entry of the parameter tree from the arrays `save` flattened it into."""
+        if isinstance(template, dict):
+            return {name: cls._restore_leaf(saved, f"{prefix}::{name}", value) for name, value in template.items()}
+        if isinstance(template, tuple):
+            return tuple(cls._restore_leaf(saved, f"{prefix}::{index}", layer) for index, layer in enumerate(template))
+        if prefix not in saved:
+            raise ValueError(f"checkpoint has no array {prefix!r}; it was written by a different network layout")
+        array = saved[prefix]
+        if tuple(array.shape) != tuple(template.shape):
+            raise ValueError(
+                f"{prefix}: checkpoint shape {tuple(array.shape)} does not match this controller's "
+                f"{tuple(template.shape)}; build the controller at the width it was trained at"
+            )
+        return jnp.asarray(array, dtype=template.dtype)
