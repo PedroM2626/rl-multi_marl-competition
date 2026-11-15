@@ -1,7 +1,9 @@
-"""Structured League Training Campaign with Prioritized Fictitious Self-Play (PFSP).
+"""League bookkeeping check: Elo, payoff matrix, PFSP matchmaking and a Nash solver over real arena matches.
 
-Executes population-based league training in the 3v3v3 arena, tracking Elo ratings,
-empirical payoff matrices, and mixed-strategy Nash equilibria across generations.
+This does NOT train a league. Every controller is rebuilt from random weights for each block of matches and then
+discarded; `LeaguePolicy.params` is never loaded or saved, and the "anchors" and "exploiters" are copies of the
+leader's counters. The ratings it prints are those of from-scratch learners, not of a population that improves
+across generations. docs/08_results.md § 8.17 and docs/11 A-58 / open item 18 say what a league result would need.
 """
 
 from __future__ import annotations

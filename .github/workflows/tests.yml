@@ -53,8 +53,10 @@ jobs:
             coverage-floor: 83
           - name: experiment 2, ctde_arena
             workdir: ctde_arena
-            # The shared engine is the root suite's to cover; this tree exercises its own arms (76 % combined when they merged).
-            coverage-floor: 74
+            # The shared engine is the root suite's to cover; this tree exercises its own arms. It measured 76 % combined
+            # when the trees merged and 59 % once QMIX/VDN, the PettingZoo environment and the league (about 730 lines
+            # tested by the root suite only) joined the engine; the floor sits two points under the measurement.
+            coverage-floor: 57
     steps:
       - uses: actions/checkout@v4
         with:

@@ -1,7 +1,9 @@
-"""Comparative study training script: QMIX vs VDN vs CTDE (PPO).
+"""QMIX vs VDN vs CTDE (PPO) in the 3v3v3 arena: a smoke test of the value-factorisation stack.
 
-Executes controlled multi-seed training campaigns comparing Value Factorization
-architectures against Centralized Critic Policy Gradients in the 3v3v3 arena.
+At the budget the committed run used (3 seeds, 4,000 steps) this shows that the stack trains, checkpoints and
+evaluates end to end; it is not a comparison of the methods. Slots are not rotated (QMIX, VDN and CTDE are always
+Teams 1, 2 and 3), widths are not matched (64 against 128), and the QMIX loss does not mask dead agents where
+VDN's does. docs/08_results.md § 8.16 lists what a benchmark would need.
 """
 
 from __future__ import annotations

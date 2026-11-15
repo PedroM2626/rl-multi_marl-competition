@@ -140,12 +140,12 @@ of them in the same place.
 | `python scripts/train_rl.py --seed S` | 1 | Headless JAX PPO training; seeded smoke path verified, and the full study re-trained on it ([§ 8.14](08_results.md#v3)) |
 | `python main.py` | 1 | Ursina 3D window, greedy policies loaded from `data/checkpoints/`; demo matches record under `data/demo/`, not the versioned metrics tree |
 | `python scripts/plot_metrics.py` | 1 | Reads `data/metrics/summary.json` → `exports/metrics/` |
-| `python -m pytest tests/ -q`<!--auto:cmd-exp1--> | 1 | 245 passed, 1 skipped (verified 2026-11-02) |
+| `python -m pytest tests/ -q`<!--auto:cmd-exp1--> | 1 | 245 passed, 1 skipped (verified 2026-11-15) |
 | `python scripts/check_runtime.py` | either | Refuses an interpreter that is not the JAX pin + Rust extension; campaign scripts call it through `scripts/_runtime.sh` |
 | `cd ctde_arena && python scripts/train_rl.py` | 2 | Same, plus MLflow scalar and checkpoint-artefact logging |
 | `cd ctde_arena && mlflow ui --backend-store-uri file:./mlruns` | 2 | Tracking UI |
 | `cd ctde_arena && python main.py` | 2 | 3D window for the CTDE variants |
-| `cd ctde_arena && python -m pytest tests/ -q`<!--auto:cmd-exp2--> | 2 | 90 passed, 1 skipped (verified 2026-11-02) |
+| `cd ctde_arena && python -m pytest tests/ -q`<!--auto:cmd-exp2--> | 2 | 90 passed, 1 skipped (verified 2026-11-15) |
 | `docker build -t ctde-arena -f ctde_arena/Dockerfile . && docker run --rm -v ${PWD}/ctde_arena/data:/repo/ctde_arena/data -v ${PWD}/ctde_arena/mlruns:/repo/ctde_arena/mlruns ctde-arena` | 2 | Containerised training; built from the repository root because the engine is shared |
 | `bash scripts/run_item16_campaign.sh` | both | docs/11 item 16 as a resumable queue: the v3 checkpoints on the round-robin, random and scripted scales (66, 9 and 13 min), then `SPAWN_CYCLE_PER_MATCH` and `ARENA_LAYOUT=symmetric` one at a time at seeds 1-10 (83.7 and 151.2 min at four concurrent replicates), then versioning their checkpoints ([§ 8.14](08_results.md#which-remedy)) |
 | `bash scripts/run_remedy_readout.sh` | both | Re-reads the JAX, single-key, v3 and published PyTorch checkpoints at T = 0 with slot remedies flipped in the evaluation only, into `results/readout_remedies/`; controls reproduce published per-seed numbers, and `analyse_spread.py` partitions the variance |
@@ -267,9 +267,9 @@ used to be typed, and went stale with every new test:
 <!--auto:pytest-block-->
 ```
 $ python -m pytest tests/ -q
-245 passed, 1 skipped in 68.74s
+245 passed, 1 skipped in 112.85s
 $ cd ctde_arena && python -m pytest tests/ -q
-90 passed, 1 skipped in 15.06s
+90 passed, 1 skipped in 24.66s
 ```
 <!--/auto-->
 
@@ -302,27 +302,36 @@ previous implementation recorded:
 | Experiment 1 | 1,548 | 91 | 94 % | — | PyTorch, historical |
 | Experiment 2 (`ctde_arena/`) | 1,660 | 187 | 89 % | — | PyTorch, historical |
 
-The port lowered measured coverage in both trees, by eight and one point, without adding a feature that is
-untested: the two files that grew are `rl/networks.py`, whose 65 missing statements are the CTDE-VD and
-CTDE-Comm forward and `state_dict` branches plus the unknown-kind and shape-mismatch raises, and
-`controllers/batching.py` at 14. A second implementation of every function is, by construction, a second set of
-paths, and the suites train the paradigms they name rather than every branch of each. Three consecutive runs
-of each suite gave the current totals unchanged. Earlier in the project the same
-measurement did move by a couple of missing statements between identical invocations — four runs of
-experiment 1 gave 90, 84, 88 and 90, which is why this table carried ranges for a while — and CI re-runs both
+Against the PyTorch implementation's figures the table is lower in both trees -- experiment 1 by three points,
+experiment 2 by twenty-eight -- for two different reasons.
+
+*Experiment 1: paths a second implementation adds.* `rl/networks.py`'s 37 missing statements are the CTDE-VD and
+CTDE-Comm forward and `state_dict` branches plus the unknown-kind and shape-mismatch raises, and the suites
+train the paradigms they name rather than every branch of each.
+
+*Experiment 2: shared code its own suite never runs.* Its `src/` is a shim onto the shared engine, so the
+denominator is the whole engine (3,006 statements) while its 91 test cases exercise the arms it trains. Seven
+modules are at 0-15 % there and at 83-100 % in the root tree, because only the root suite has tests for them:
+`env/pettingzoo_env.py` (198 missing), `rl/league.py` (191 of 238), `rl/qmix.py` (171), `controllers/qmix_controller.py`
+(157), `systems/vector.py` (58), `controllers/scripted.py` (27) and `rl/vdn.py` (7). That is most of the 906-statement
+difference between the two trees' missing counts (1,172 against 266), and it is why experiment 2's CI floor is a
+separate, lower number ([§ 9.4](#continuous-integration)).
+
+Two runs of each suite on the current code gave identical totals (266 and 1,172 missing). Earlier in the project the
+same measurement did move by a couple of missing statements between identical invocations -- four runs of
+experiment 1 gave 90, 84, 88 and 90, which is why this table carried ranges for a while -- and CI re-runs both
 suites on Linux with `requirements.txt` ([§ 9.4](#continuous-integration)), where a statement or two is
 expected to differ from the host numbers quoted here.
 
-Twelve files hold experiment 1's 264 missing statements: `simulation.py` (73), `rl/networks.py` (65),
-`controllers/rl_controller.py` (39), `controllers/base.py` (32), `controllers/batching.py` (14),
-`rl/actions.py` (11), `systems/metrics.py` (9), `systems/plotting.py` (8), `rl/ppo.py` (7),
-`systems/match_variant.py` (3), `runtime.py` (2) and `config.py` (1). Experiment 2 shares nine of them at
-the same counts, and the 35-statement difference between the two trees is its own three:
-`rl/networks.py` (−34) and `controllers/batching.py` (−4) are less exercised there, `rl/ppo.py` (+3) more.
-`ui/dashboard.py`, which was the single
-largest uncovered file for most of this repository's life, is at 100 % in both trees.
+Eighteen files hold experiment 1's 266 missing statements: `simulation.py` (72), `rl/networks.py` (37),
+`controllers/rl_controller.py` (33), `env/pettingzoo_env.py` (25), `rl/league.py` (21),
+`controllers/qmix_controller.py` (20), `rl/ppo.py` (10), `systems/metrics.py` (9), `systems/plotting.py` (8),
+`controllers/base.py` (8), `controllers/batching.py` (5), and seven with four or fewer (`systems/vector.py` 4,
+`systems/match_variant.py` 4, `controllers/scripted.py` 4, `runtime.py` 2, `rl/qmix.py` 2, `rl/actions.py` 1,
+`config.py` 1). `ui/dashboard.py`, which was the single largest uncovered file for most of this repository's life,
+is at 100 % in both trees.
 
-What the 188 root-tree and 91 `ctde_arena` test cases do **not** cover is catalogued in
+What the 246 root-tree and 91 `ctde_arena` test cases do **not** cover is catalogued in
 [§ Coverage](11_code_audit.md#coverage). The collision solver is now geometrically verified against
 hand-computed values, but no test checks a *metric* against an independent reference — see the note at the
 end of that section on coverage not being correctness.
@@ -333,7 +342,7 @@ end of that section on coverage not being correctness.
 
 | Job | Gate |
 |---|---|
-| `suite (experiment 1/2, py3.10/3.11)` | `pytest tests/ -q` in each tree on two Python versions, then branch + statement coverage of `src/marl_arena` with `--fail-under=83` in experiment 1 and `74` in experiment 2, whose suite measures the whole shared engine but exercises only its own arms |
+| `suite (experiment 1/2, py3.10/3.11)` | `pytest tests/ -q` in each tree on two Python versions, then branch + statement coverage of `src/marl_arena` with `--fail-under=83` in experiment 1 and `57` in experiment 2, whose suite measures the whole shared engine but exercises only its own arms (59 % measured; the QMIX, PettingZoo and league modules are covered by the root suite alone) |
 | `native extension parity` | builds `native/arena_core` with maturin and Rust, asserts the extension imports, and runs `tests/test_native_parity.py` so the test cannot skip |
 | `docker image builds` | `docker build` of `ctde_arena/` and an import smoke test inside the container |
 | `suite (windows, py3.11)` | the root suite on Windows, where A-42's path bug lived |
@@ -653,7 +662,7 @@ inclination to replay 4,500 matches.
 
 ## 9.7 Artefact inventory
 
-Every versioned experiment artefact (806 files), with SHA-256 for integrity checking. Regenerate this section with `python scripts/report_inventory.py`; it is built from `git ls-files`, so it cannot drift from what is actually committed, and each hash is of the blob Git stores rather than of the file on disk — a text artefact checked out with CRLF on Windows hashes differently from the same committed bytes on Linux, and a reader on any platform should be able to reproduce this column.
+Every versioned experiment artefact (820 files), with SHA-256 for integrity checking. Regenerate this section with `python scripts/report_inventory.py`; it is built from `git ls-files`, so it cannot drift from what is actually committed, and each hash is of the blob Git stores rather than of the file on disk — a text artefact checked out with CRLF on Windows hashes differently from the same committed bytes on Linux, and a reader on any platform should be able to reproduce this column.
 
 **Promoted replicate.** The artefacts that match the current code. Chosen by `promote_run.py --seed median`, which is the replicate with the least L1 distance to the per-arm study means; `PROVENANCE.json` records the choice and the full run summary behind it.
 
@@ -914,6 +923,25 @@ Every versioned experiment artefact (806 files), with SHA-256 for integrity chec
 | `results/readout_remedies/v3_off/report.md` | 7,969 | `37dc6a74093372ac28023147cd7a7e0c03b59f170a989c2f77817063371c459b` |
 | `results/scripted_v3/matches.csv` | 246,518 | `df818e7c474c24c1a2c63364ab5f66b32dab3766b794df027549a85aa3bf2665` |
 | `results/scripted_v3/summary.json` | 43,993 | `3f5a9978d4d1d1af4a7dc5dbc33d1c46bfabb3e3d526e0ef79e545ef02ce13ab` |
+
+**QMIX/VDN smoke test and league mechanics check.** The two runs behind [§ 8.16](08_results.md#qmix-benchmark) and [§ 8.17](08_results.md#league-benchmark), both **mechanism checks and not measurements**: `scripts/train_qmix_study.py` trains QMIX, VDN and CTDE for 4,000 steps at three seeds (`study_qmix/`, its nine checkpoints in Git LFS), and `scripts/train_league.py` plays rating and payoff bookkeeping over freshly initialised controllers (`league_campaign/`) -- no policy carries weights from one league generation to the next ([A-58](11_code_audit.md#the-league-campaign-trained-nothing-and-its-write-up-said-it-did)).
+
+| Path | Bytes | SHA-256 |
+|---|---:|---|
+| `results/league_campaign/elo_history.csv` | 2,535 | `6912647e1bb372846ec84ad20c3c4baea204678a4e2be99faf52360ad05b81c9` |
+| `results/league_campaign/leaderboard.json` | 1,754 | `540ca4e9898f55fd7642a86824713dfbbc2c33a3573ddb205716cf3908397e63` |
+| `results/league_campaign/nash_equilibrium.json` | 407 | `72c7d01b917d2c369b401f0b953a7111971d1e88e9eb3cf21b397b869d352008` |
+| `results/study_qmix/checkpoints/seed_1/team_1_qmix.npz` | 120,688 | `e314bffddc3fbd9176f434fbcb0c7853c61df04b7ea2c74a6ca89887717a77b9` |
+| `results/study_qmix/checkpoints/seed_1/team_2_vdn.npz` | 21,537 | `f9e0081c9bc26b88fe06aed1c916f0ca88510f40babff6892d44fe3b2f965cdc` |
+| `results/study_qmix/checkpoints/seed_1/team_3_ctde.npz` | 278,733 | `5dd9c737c549f331d3e41c2298beabecf0be5961c0f76317cbeab396a535b391` |
+| `results/study_qmix/checkpoints/seed_2/team_1_qmix.npz` | 120,711 | `0ec79590527686bf1db8bbaa62be67482cb8507078fd18ecbd3b10379e289122` |
+| `results/study_qmix/checkpoints/seed_2/team_2_vdn.npz` | 21,550 | `75474668d6b9f4187450bccb8b6c893310c7242430b6c27a4f2cb9a371919393` |
+| `results/study_qmix/checkpoints/seed_2/team_3_ctde.npz` | 278,686 | `5f55986f84e4e99b6ac0e5563fb99f067c51ef2121000d7ab414719500890f51` |
+| `results/study_qmix/checkpoints/seed_3/team_1_qmix.npz` | 120,726 | `564674e8daed2bba314ed80a264e9a7788d8980f43c92afd9e9270be2960553b` |
+| `results/study_qmix/checkpoints/seed_3/team_2_vdn.npz` | 21,541 | `725c18c1c1c87cc50caa55d1ff6c0423bc2c84bfe2f39d2e434ade4148760683` |
+| `results/study_qmix/checkpoints/seed_3/team_3_ctde.npz` | 278,666 | `ac2b58fd6eb5a5e71332780d605dde7e556c68321d787bcd1dc0648f49f514b1` |
+| `results/study_qmix/per_seed_metrics.csv` | 794 | `15113aa42f5bcadf0aa92df21ceabe53f58168074e5daf0ac344b3254ee29338` |
+| `results/study_qmix/summary.json` | 476 | `04b1b03e72bd1a1b86169e78ae98097b5e06e9f2d2d41f71efc43dcd7f0bbe05` |
 
 **Optimiser traces and the analysis of them.** `results/trace_analysis.json`: the KL, entropy and value-loss traces of the re-trained twenty replicates joined to the published per-replicate reads, with the two controls the analysis rests on recorded alongside it — every produced checkpoint hash-matches `data/training_replicates/`, and the re-trained held-out rates match `results/study/` to 3.3e-05. The per-run `training_log.json` files themselves are git-ignored scratch under `data/runs_traces/`; this is the derived summary, reproducible with `scripts/analyse_traces.py` from a machine that has re-run the campaign.
 

@@ -73,6 +73,16 @@ GROUPS = [
          "results/ablation_jax_spawn_cycle/", "results/ablation_jax_symmetric/", "results/readout_remedies/"),
     ),
     (
+        "QMIX/VDN smoke test and league mechanics check",
+        "The two runs behind [§ 8.16](08_results.md#qmix-benchmark) and [§ 8.17](08_results.md#league-benchmark), "
+        "both **mechanism checks and not measurements**: `scripts/train_qmix_study.py` trains QMIX, VDN and CTDE "
+        "for 4,000 steps at three seeds (`study_qmix/`, its nine checkpoints in Git LFS), and "
+        "`scripts/train_league.py` plays rating and payoff bookkeeping over freshly initialised controllers "
+        "(`league_campaign/`) -- no policy carries weights from one league generation to the next "
+        "([A-58](11_code_audit.md#the-league-campaign-trained-nothing-and-its-write-up-said-it-did)).",
+        ("results/study_qmix/", "results/league_campaign/"),
+    ),
+    (
         "Optimiser traces and the analysis of them",
         "`results/trace_analysis.json`: the KL, entropy and value-loss traces of the re-trained "
         "twenty replicates joined to the published per-replicate reads, with the two controls the "

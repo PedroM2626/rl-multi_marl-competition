@@ -269,7 +269,9 @@ global_state = env.state()
 
 ### 3.8.2 Protocol compliance
 
-`ArenaParallelEnv` implements the PettingZoo `ParallelEnv` standard:
+`ArenaParallelEnv` follows the PettingZoo `ParallelEnv` API -- the same method names and return tuples -- without
+importing the PettingZoo package, and it has not been run through PettingZoo's own `parallel_api_test`; its own
+tests are `tests/test_pettingzoo_env.py`:
 1. `reset(seed=None, options=None)`: Re-initializes geometry and returns initial observations and metadata.
 2. `step(actions)`: Synchronously executes joint discrete actions across alive agents, steps physical
    kinematics and ray-cast projectile trajectories, and returns `(obs, rewards, terminations, truncations, infos)`.

@@ -153,9 +153,10 @@ Out of scope, deliberately or as unfinished work:
   re-measured through the common-opponent or random-pool instruments.
 * Respawn was removed from the configuration rather than left inert, so there is no respawn setting to
   mistake for a working one ([§ Code audit](11_code_audit.md#dead-configuration)).
-* No recurrent policies, no opponent modelling, no self-play league. Teams train concurrently against
+* No recurrent policies, no opponent modelling, and no trained self-play league. Teams train concurrently against
   each other's moving policies, which is a non-stationary environment none of the three algorithms
-  accounts for.
+  accounts for. (`rl/league.py` holds the rating and matchmaking machinery of a league, but no league has been
+  trained with it; [§ 8.17](08_results.md#league-benchmark).)
 * The 3D renderer is for human inspection only; no measurement reported here depends on it.
 
 ## 1.7 Reading note

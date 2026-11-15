@@ -276,18 +276,27 @@ Gradient vectors are clipped at $\|\nabla \theta\|_2 \le 10.0$ and updated via p
 ## 6.10 Structured League Training and Prioritized Fictitious Self-Play
 
 Concurrent multi-agent training suffers from non-stationary dynamics and cyclic intransitivity (docs/10 § 10.1).
-To resolve this, `src/marl_arena/rl/league.py` implements a structured league architecture inspired by
-AlphaStar (Vinyals et al., 2019).
+The remedy that has been run against it is the past-self opponent pool of
+[§ 6.8](#68-the-docs10-remedies-as-switches). `src/marl_arena/rl/league.py` additionally implements the machinery of
+a structured league in the style of AlphaStar (Vinyals et al., 2019): roles, a multi-team Elo system, a payoff
+matrix with a Nash solver, and PFSP matchmaking.
+
+**That machinery is implemented and unit-tested; no league has been trained with it.** `scripts/train_league.py`
+runs the bookkeeping over freshly initialised controllers and carries no weights between generations
+([§ 8.17](08_results.md#league-benchmark), [A-58](11_code_audit.md#the-league-campaign-trained-nothing-and-its-write-up-said-it-did)).
+The roles below are what the data structures are designed for, not what any run has done.
 
 ### 6.10.1 Policy Roles
 
-The league structures agents into four complementary functional roles:
+The league distinguishes four roles by design; the campaign script creates only main agents and frozen-role
+copies of them, and trains none of the four:
 1. **Main Agent**: Optimizes win rate against all opponents and exploiters, developing generalist robustness.
-2. **Main Exploiter**: Trained specifically to discover vulnerabilities and counter-strategies against the
-   active Main Agent.
-3. **League Exploiter**: Trained to exploit the entire distribution of historical policies in the league.
-4. **Historical Anchor**: Frozen checkpoints that anchor performance against historical milestones and
-   prevent catastrophic forgetting.
+2. **Main Exploiter**: intended to be trained specifically to discover vulnerabilities and counter-strategies
+   against the active Main Agent. The campaign script only copies the leader's counters under this role.
+3. **League Exploiter**: intended to exploit the entire distribution of historical policies in the league;
+   sampled by the matchmaker if present, never created by the campaign script.
+4. **Historical Anchor**: intended as a frozen checkpoint that anchors performance against historical
+   milestones. The campaign script creates the entry but stores no weights in it.
 
 ### 6.10.2 Multi-team Elo Rating System
 

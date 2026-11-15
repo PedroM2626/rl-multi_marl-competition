@@ -2173,81 +2173,105 @@ own co-adapted runs, and while all three have now been through the common-oppone
 through the random-pool instrument; or
 that any of it holds under a different setting of the keys [§ 8.13](#ablations) shows to matter.
 
-## 8.16 Comparative benchmark: Value Factorization (QMIX & VDN) vs Centralized Critic (CTDE) <a name="qmix-benchmark"></a>
+## 8.16 QMIX and VDN against CTDE: a smoke test, not a benchmark <a name="qmix-benchmark"></a>
 
-With the implementation of value factorization credit assignment in JAX (`src/marl_arena/controllers/qmix_controller.py`),
-a comparative empirical study was executed (`scripts/train_qmix_study.py`) evaluating three distinct coordination paradigms
-competing concurrently in the 3v3v3 arena:
-- **Team 1**: QMIX (non-linear monotonic hypernetwork factorization, $\frac{\partial Q_{tot}}{\partial Q_i} \ge 0$).
-- **Team 2**: VDN (linear additive value decomposition, $Q_{tot} = \sum_i Q_i$).
-- **Team 3**: CTDE (centralized critic actor-critic with PPO).
+`scripts/train_qmix_study.py` trains three teams concurrently in the 3v3v3 arena: **Team 1 QMIX**
+(`controllers/qmix_controller.py`, monotonic hypernetwork mixer), **Team 2 VDN** (the same controller with an
+additive mixer) and **Team 3 CTDE** (the study's PPO controller). It ran at seeds 1-3 for **4,000 environment
+steps** each, with domain randomisation on in training, and each replicate was then evaluated over 15 greedy
+held-out matches (45 per paradigm, `results/study_qmix/`):
 
-### 8.16.1 Experimental Protocol and Results
+| Paradigm | Mean win rate | SD over 3 seeds | Mean eliminations / match |
+|---|---:|---:|---:|
+| CTDE (Team 3) | 0.600 | 0.377 | 3.24 |
+| VDN (Team 2) | 0.333 | 0.283 | 1.44 |
+| QMIX (Team 1) | 0.044 | 0.063 | 1.09 |
 
-The benchmark was executed across three independent seeds (`seed = 1, 2, 3`), trained for 4,000 steps with domain
-randomization enabled, and evaluated over 15 greedy held-out matches per replicate (45 matches per paradigm):
+Per seed (`results/study_qmix/per_seed_metrics.csv`): seeds 1 and 2 give CTDE 0.867, VDN 0.133, QMIX 0.000; **seed 3
+reverses the order**, VDN 0.733, QMIX 0.133, CTDE 0.067.
 
-| Paradigm | Architecture Class | Mean Win Rate | Std Win Rate | Mean Eliminations / Match | Replicates |
-|---|---|---|---|---|---|
-| **CTDE** | Centralized Critic PPO (On-Policy) | **0.600** | $\pm 0.377$ | **3.24** | 3 |
-| **VDN** | Linear Value Decomposition (Off-Policy TD) | **0.333** | $\pm 0.283$ | **1.44** | 3 |
-| **QMIX** | Monotonic Hypernetwork Mixer (Off-Policy TD) | **0.044** | $\pm 0.063$ | **1.09** | 3 |
+**What this run establishes.** The value-factorisation stack runs end to end inside the arena: the replay buffer,
+the Double-Q target with Polyak averaging, both mixers, and the three-team controller train, write nine checkpoints
+(Git LFS, `results/study_qmix/checkpoints/`) and evaluate. The unit tests of `tests/test_qmix.py` and
+`tests/test_qmix_controller.py` cover the pieces; this run covers their composition.
 
-Per-seed breakdown recorded in `results/study_qmix/per_seed_metrics.csv`:
-- **Seed 1**: CTDE win rate = 0.867 (5.13 kills), VDN = 0.133 (0.53 kills), QMIX = 0.000 (0.27 kills).
-- **Seed 2**: CTDE win rate = 0.867 (4.40 kills), VDN = 0.133 (0.93 kills), QMIX = 0.000 (1.20 kills).
-- **Seed 3**: VDN win rate = **0.733** (2.87 kills), QMIX = **0.133** (1.80 kills), CTDE = **0.067** (0.20 kills).
+**What it cannot support — it is not a comparison of the three methods.** Each reason below is a fact about the
+protocol, not a conjecture:
 
-### 8.16.2 Theoretical and Methodological Analysis
+1. **Budget.** 4,000 steps is 0.8 % of the study's 500,000. QMIX and VDN decay ε by 0.9995 per TD update and update
+   every second step once 32 transitions are stored, so at most about 2,000 updates happen and ε stays above about
+   0.37: the two factorised teams are still mostly acting at random when training stops.
+2. **Replication.** Three seeds and 15 matches per replicate. The between-seed SD (0.06-0.38) exceeds most of the
+   gaps, one of three seeds reverses the order, and the study's own power analysis puts a comparable effect at
+   [47 to 939 replicates](#power-analysis).
+3. **Slots are not rotated.** QMIX, VDN and CTDE sit in Teams 1, 2 and 3 at every seed, in the committed arena,
+   where the Team 3 spawn wins 48.8 % of matches against 22.4 % and 25.7 % for the other two
+   ([A-32](11_code_audit.md#the-arena-spawn-geometry-is-not-symmetric)). CTDE holds the best spawn throughout; the
+   study's protocol rotates the assignment by `seed % 3` for exactly this reason.
+4. **Capacity is not matched.** QMIX and VDN use a hidden width of 64, CTDE the study's 128
+   ([§ 10.1](10_threats_to_validity.md#unmatched-model-capacity)).
+5. **The two factorisations differ in more than the mixer.** The VDN loss masks agents that are dead
+   (`vdn_mixer_forward(..., masks)`); the QMIX loss calls `qmix_mixer_forward` with no mask, so dead agents'
+   Q-values still enter its mixing network.
 
-1. **Sample Complexity vs Early Convergence**:
-   QMIX uses an off-policy replay buffer and Double Q-learning with target network Polyak smoothing. In the initial
-   4,000 steps, $\epsilon$-greedy exploration anneals from 1.0 downward, meaning action selection is heavily stochastic
-   as the replay buffer populates. In contrast, on-policy PPO updates directly from trajectory advantages, achieving
-   faster initial policy stabilization.
-2. **Structural Complexity of the Factorization**:
-   VDN's purely additive decomposition converged substantially faster than QMIX, winning 73.3% of matches in Seed 3.
-   Because QMIX must jointly optimize two hypernetworks ($W_1(s)$ and $W_2(s)$) alongside the agent utility networks,
-   its sample efficiency during early training is lower than linear VDN, aligning with established findings in the MARL
-   literature (e.g. StarCraft Multi-Agent Challenge benchmarks).
+Two explanations are natural — off-policy learners with ε-greedy exploration are slow early, and QMIX's
+hypernetworks have more to fit than VDN's sum — but nothing here tests either, and reasons 1 and 5 alone could
+produce the observed order. A benchmark would need the study's protocol: 500,000 steps, ten seeds, the slot
+rotation, matched widths and the same dead-agent treatment in both mixers. That has not been run
+([docs/11, open work](11_code_audit.md#open-work-suggested-measurements)).
 
 ---
 
-## 8.17 Structured League Training: Elo Dynamics and Empirical Nash Equilibrium <a name="league-benchmark"></a>
+## 8.17 League mechanics check: ratings and payoffs over untrained controllers <a name="league-benchmark"></a>
 
-To address the non-stationary opponent problem identified in [docs/10 § 10.1](10_threats_to_validity.md#non-stationary-opponents),
-a structured league training campaign was conducted (`scripts/train_league.py`).
+`scripts/train_league.py` exercises `src/marl_arena/rl/league.py` — a multi-team Elo system, a head-to-head payoff
+matrix, prioritised fictitious self-play (PFSP) matchmaking and a fictitious-play Nash solver — in the real arena.
+It ran 6 generations of 10 matches per main agent (`results/league_campaign/`). **No policy is trained across
+generations, so this is a check that the bookkeeping runs, not a league-training result.**
 
-### 8.17.1 League Protocol
+What the script does, read from the code:
 
-The campaign ran for 6 generations with 10 matches per generation for each focal Main Agent. Matchmaking was governed by
-Prioritized Fictitious Self-Play (PFSP), which samples opponents proportionally to the focal agent's loss frequency:
-$$w_j = \left( 1 - M_{\text{focal}, j} \right)^p$$
-Every 2 generations, top-performing agents were branched into *Main Exploiters* (specialized in beating the active leader)
-and frozen as *Historical Anchors* (preventing catastrophic forgetting).
+* For every focal main agent and generation it builds **fresh controllers** (`load_checkpoints=False`, a new seed)
+  for the focal policy and its two sampled opponents. A controller can learn online inside its ten matches and is
+  then discarded.
+* `LeaguePolicy.params` is `None` for the three founding policies and is never filled in or loaded:
+  `instantiate_controller_for_policy` reads only the policy's id and role. Nothing carries weights from one
+  generation to the next.
+* The "historical anchors" and "main exploiters" are created every second generation by
+  `LeagueManager.checkpoint_policy`, which **copies the leader's match count, wins and Elo**. Nothing trains an
+  exploiter against the leader, and the generation-6 copies are created after the last match, so they never play.
 
-### 8.17.2 Final League Leaderboard and Nash Mixed Strategy
+The final table (`leaderboard.json`; "Nash" is the fictitious-play weight over all nine policies):
 
-Ratings were tracked using the multi-team Bradley-Terry Elo model ($K = 32.0$). At the conclusion of Generation 6,
-Fictitious Play (2,000 iterations) solved the empirical zero-sum game $A = M - M^T$ for the symmetric minimax Nash equilibrium:
+| Rank | Policy | Role | Elo | Matches | Wins | Win rate | Nash |
+|---|---|---|---:|---:|---:|---:|---:|
+| 1 | `main_ctde` | main agent | 1404.6 | 120 | 58 | 0.483 | 0.996 |
+| 2 | `anchor_main_ctde_g6` | anchor | 1404.6 | 120 | 58 | 0.483 | 0.001 |
+| 3 | `exploiter_main_ctde_g6` | exploiter | 1404.6 | 120 | 58 | 0.483 | 0.001 |
+| 4 | `anchor_main_ctde_g4` | anchor | 1368.3 | 130 | 60 | 0.462 | 0.001 |
+| 5 | `exploiter_main_ctde_g4` | exploiter | 1282.6 | 130 | 57 | 0.438 | 0.001 |
+| 6 | `main_qmix` | main agent | 1252.3 | 140 | 34 | 0.243 | 0.001 |
+| 7 | `anchor_main_vdn_g2` | anchor | 1176.7 | 100 | 35 | 0.350 | 0.001 |
+| 8 | `exploiter_main_vdn_g2` | exploiter | 1166.7 | 90 | 32 | 0.356 | 0.001 |
+| 9 | `main_vdn` | main agent | 1109.4 | 150 | 44 | 0.293 | 0.001 |
 
-| Rank | Policy ID | Role | Elo Rating | Matches Played | Wins | Win Rate | Nash Equilibrium Weight |
-|---|---|---|---|---|---|---|---|
-| **1** | `main_ctde` | Main Agent | **1404.6** | 120 | 58 | **0.483** | **0.996** |
-| **2** | `anchor_main_ctde_g6` | Historical Anchor | **1404.6** | 120 | 58 | **0.483** | 0.001 |
-| **3** | `exploiter_main_ctde_g6` | Main Exploiter | **1404.6** | 120 | 58 | **0.483** | 0.001 |
-| **4** | `anchor_main_ctde_g4` | Historical Anchor | **1368.3** | 130 | 60 | **0.462** | 0.001 |
-| **5** | `exploiter_main_ctde_g4` | Main Exploiter | **1282.6** | 130 | 57 | **0.438** | 0.001 |
-| **6** | `main_qmix` | Main Agent | **1252.3** | 115 | 28 | **0.243** | 0.001 |
-| **7** | `anchor_main_vdn_g2` | Historical Anchor | **1176.7** | 120 | 42 | **0.350** | 0.001 |
-| **8** | `exploiter_main_vdn_g2` | Main Exploiter | **1166.7** | 135 | 48 | **0.356** | 0.001 |
-| **9** | `main_vdn` | Main Agent | **1109.4** | 133 | 39 | **0.293** | 0.001 |
+**How to read it.**
 
-### 8.17.3 Empirical Findings
+* Ranks 1-3 are one row printed three times: the two generation-6 copies carry the leader's counters and have no
+  record of their own. That is why their Elo, matches and wins are identical to the digit.
+* The Elo of a main agent is the rating of a from-scratch learner of that architecture after at most ten matches of
+  online learning, against opponents that are likewise fresh. The ordering CTDE above QMIX above VDN is consistent
+  with [§ 8.16](#qmix-benchmark)'s smoke test and shares its limits: slots are not rotated, widths are not
+  matched, and the budget is a handful of matches.
+* The Nash weights (0.996 on `main_ctde`) come from a payoff matrix in which the generation-6 anchor and exploiter
+  have no head-to-head entries and the earlier ones are untrained copies. They say nothing about whether any
+  policy is exploitable, and nothing in this campaign is evidence that exploiters or anchors stabilise training
+  or prevent cyclic intransitivity (docs/10 § 10.1): none was trained, and intransitivity was not measured.
 
-1. **Elo Stratification**: Main CTDE gained +204.6 Elo over baseline (1200.0), while Main VDN dropped to 1109.4,
-   demonstrating robust rating differentiation under Bradley-Terry multi-team dynamics.
-2. **Equilibrium Concentration**: The empirical Nash solver allocated 99.6% of the mixed strategy weight to `main_ctde`,
-   reflecting that no historical exploiter or rival paradigm found an unexploited weakness in its policy.
-3. **Historical Anchors as Stabilizers**: Freezing anchors at generations 2, 4, and 6 effectively prevented cyclic
-   intransitivity, providing an invariant benchmark that bounded the exploiter population.
+**What the run verifies.** The Elo update, PFSP sampling, payoff bookkeeping and the Nash solver run end to end
+over real matches; `tests/test_league_training.py` pins their arithmetic and `tests/test_league_campaign.py` runs both
+campaign scripts end to end at a tiny budget. A
+league *training* result would need the pieces this campaign lacks: weights persisted in `LeaguePolicy.params` and
+loaded for each match, main agents that keep learning across generations, exploiters trained against the current
+leader, frozen anchors, and a budget at the study's scale. That has not been run
+([docs/11, open work](11_code_audit.md#open-work-suggested-measurements)).

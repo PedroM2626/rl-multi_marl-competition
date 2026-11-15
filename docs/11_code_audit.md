@@ -77,6 +77,7 @@ Every finding below was open at some point; the status column is the current sta
 | [A-55](#the-campaign-manifest-counted-no-parameters-in-a-converted-archive) | LOW · FIXED | `data/campaign_replicates/MANIFEST.json` recorded `actor_parameters: 0` for every `.npz`, because the count read only Torch's `numel()`; NumPy arrays are now counted by `.size` and the manifest re-derived |
 | [A-56](#a-campaign-replay-checked-only-the-width) | MED · FIXED | The replay guard compared one hidden width, so a set trained under other network-shaping keys (v3) could not be replayed correctly and the harness would have run under spawn cycling if a reader exported the training profile; every recorded override is now checked and spawn cycling is refused |
 | [A-57](#report_study-crashed-on-missing-training-metrics-in-versioned-evaluations) | LOW · FIXED | Versioned evaluations lack training-time metrics, leaving empty string cells that caused `report_study.read_metrics` to raise `ValueError`; empty fields now parse as `nan` |
+| [A-58](#the-league-campaign-trained-nothing-and-its-write-up-said-it-did) | MED · FIXED | `train_league.py` rebuilt every controller from random weights for each block and never loaded or saved a policy, yet § 8.17 reported Elo stratification, a Nash equilibrium and anchor-driven stability; § 8.16 read a 4,000-step, three-seed, unrotated-slot run as a method comparison, and four rows of § 8.17's table disagreed with `leaderboard.json`. The write-up now states what the runs are (a mechanism check and a smoke test); training a league and a real QMIX/VDN comparison are open items 18 and 19 |
 
 ---
 
@@ -1428,6 +1429,15 @@ headline pool, and that is now a stated limit rather than an open task.
     spread: ~70 % of its observed variance was the committed readout's spawn-assignment artifact; of the remainder under
     the cycled readout, binomial match noise accounts for an SD of ~0.037, leaving a true run-to-run training SD of
     0.094 ([§ 8.14](08_results.md#which-remedy)).
+18. **Open:** train a league. `scripts/train_league.py` checks the Elo, payoff and PFSP bookkeeping over freshly
+    initialised controllers (A-58); a league *result* needs `LeaguePolicy.params` filled from the controller after each
+    block and loaded into the next, main agents that keep learning across generations, main exploiters trained against
+    the current leader, anchors that really are frozen, and a budget at the study's scale. Until then
+    [§ 8.17](08_results.md#league-benchmark) reports a mechanics check and no league outcome.
+19. **Open:** compare QMIX and VDN with CTDE under the study's protocol. [§ 8.16](08_results.md#qmix-benchmark) is a
+    smoke test: 3 seeds, 4,000 steps, slots not rotated, widths 64 against 128, and a QMIX loss that does not mask
+    dead agents where VDN's does. The comparison needs 500,000 steps, ten seeds, the `seed % 3` rotation, matched
+    parameters and the same dead-agent treatment in both mixers (`qmix_mixer_forward` takes no mask).
 
 ## Per-agent policy dispatch was the training bottleneck
 
@@ -1505,14 +1515,14 @@ flag that would is rejected by this jaxlib. Campaign widths of twelve and twenty
 per process was enforced by `torch.set_num_threads(1)`; under JAX the measured optimum on this host is about
 four, and that is a scheduling fact about the queue rather than a result about the arena.
 
-Eleven entries below post-date this note (A-49 to A-56 are summarised at the end of this paragraph). A-46 is the throughput finding the port's own step was carrying:
+Thirteen entries below post-date this note (A-49 to A-58 are summarised at the end of this paragraph). A-46 is the throughput finding the port's own step was carrying:
 the batched path still dispatched five eager device ops and two syncs per team per step, and the PPO update
 synced per minibatch. A-47 is the reproducibility limit the verification for A-46 could not help finding:
 the JAX training update is not bit-deterministic under concurrent load. A-48 is the dependency-audit gap of
 the same swap: the runtime requirements that replaced the measured lock had no OSV record and no gate.
 A-49 found the dispatch A-46 had left on the inputs; A-50 records the remedies of docs/10 and the removal of
 the engine fork; A-51 extends A-47 to solo runs; A-52 measures the vectorised evaluator and keeps it out of
-the published instruments; A-53 is the configuration leak that removing the fork exposed in the study launcher, and A-54 the value-path check that removing it exposed in the batched inference; A-55 and A-56 are the two defects that versioning and replaying the v3 checkpoints exposed in the campaign tooling.
+the published instruments; A-53 is the configuration leak that removing the fork exposed in the study launcher, and A-54 the value-path check that removing it exposed in the batched inference; A-55 and A-56 are the two defects that versioning and replaying the v3 checkpoints exposed in the campaign tooling; A-57 is a crash in the study reporter on checkpoint sets that carry no run summary; and A-58 is a write-up that claimed league-training results from a campaign that trains nothing.
 
 ## Eager device ops and per-minibatch syncs were the JAX step's own overhead
 
@@ -1809,3 +1819,38 @@ portable checkpoint evaluation sets from being paired against controls.
 `read_metrics` now parses empty strings as `float("nan")` while keeping the integer type for the seed.
 `tests/test_study_collection.py` asserts that empty metric columns parse without error and yield `nan`.
 
+## The league campaign trained nothing, and its write-up said it did
+
+**A-58 · MED · FIXED**
+
+Found by reading `scripts/train_league.py` against § 8.17 of `docs/08_results.md`, which reported "Elo stratification",
+an "empirical Nash equilibrium" that put 99.6 % of its weight on `main_ctde`, and "historical anchors" that
+"prevented cyclic intransitivity". None of that was measured:
+
+* Every focal policy and opponent is rebuilt for each block with `load_checkpoints=False` and a new seed, plays ten
+  matches and is discarded. `LeaguePolicy.params` is `None` for the founding policies and is never written or read --
+  `instantiate_controller_for_policy` looks only at the policy's id and role -- so no weights pass from one generation
+  to the next.
+* `LeagueManager.checkpoint_policy` copies the leader's `matches_played`, `wins` and `elo`. The "anchors" and
+  "exploiters" are therefore statistics copies, nothing trains an exploiter against the leader, and the generation-6
+  copies are made after the last match and never play. That is why three rows of the table were identical to the digit
+  (1404.6 Elo, 120 matches, 58 wins), and why the Nash split between them says nothing about exploitability.
+* Four rows of the § 8.17 table (`main_qmix`, `main_vdn`, `anchor_main_vdn_g2`, `exploiter_main_vdn_g2`) quoted match and
+  win counts that differ from the committed `results/league_campaign/leaderboard.json`; the win rates and Elo agreed.
+
+The same commit's § 8.16 read a QMIX / VDN / CTDE run of 4,000 steps at three seeds as a method comparison and
+explained its order by sample complexity and the SMAC literature. The run is a smoke test: ε is still above about 0.37
+when training stops, one of three seeds reverses the order, the teams sit in fixed slots of an arena whose Team 3 spawn
+wins 48.8 % of matches (A-32) with CTDE in that slot, widths are 64 against 128, and the VDN loss masks dead agents
+where the QMIX loss does not.
+
+Fixed in the write-up, not in the code: § 8.16 and § 8.17 now say what the runs are and list what they cannot support;
+`docs/06` § 6.10 describes the league roles as design intent and states that no league has been trained; `docs/03` no
+longer says the environment implements the PettingZoo standard (it follows the API without importing the package); the
+README and the docs index list both as mechanism checks. The campaign's results stay committed as the record of what
+was run. Training a league and a real QMIX/VDN comparison are open items 18 and 19.
+
+The two CI gates that the same commits would have failed are recorded here too, because they were what stopped the
+push: `tests/test_inventory_integrity.py` (fourteen artefacts in no inventory group) and experiment 2's coverage floor,
+which fell from 76 % to 59 % when about 730 lines of engine code that only the root suite tests joined it (the floor
+is now 57, documented in `docs/09` § 9.4).

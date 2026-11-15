@@ -71,8 +71,8 @@ last value, which is what the team path's `last_value` already was.
 ### Non-stationary opponents
 
 All three teams train concurrently against each other. A team's win rate depends on which two
-co-adapting opponents it faced at that moment. There is no league, no past-opponent sampling, and no
-fictitious self-play.
+co-adapting opponents it faced at that moment. In the committed configuration there is no league, no
+past-opponent sampling, and no fictitious self-play.
 
 *Remedy:* evaluate each final policy against a fixed pool of the others, or against scripted baselines.
 

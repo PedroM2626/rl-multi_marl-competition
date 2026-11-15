@@ -8,7 +8,7 @@ itself the measurement.
 
 > **Full technical documentation lives in [`docs/`](docs/README.md)** — system model, MDP
 > formalisation, architectures, optimisation, protocol, results with confidence intervals and power
-> analysis, reproducibility, limitations, and a 56-item code audit. This file is the quick start.
+> analysis, reproducibility, limitations, and a 58-item code audit. This file is the quick start.
 
 ## Documentation
 
@@ -44,6 +44,8 @@ Honest summary of what is finished and what is not:
 | Checkpoints committed | yes — newly versioned, and loadable by the current code | yes, re-promoted from the study |
 | Historical PyTorch training replay | verified | verified with `--no-mlflow` |
 | Current JAX/Rust training replay | the whole study re-trained on it, 10 seeds ([§ 8.14](docs/08_results.md#v3)): the null reproduces, the leader changes | same |
+| QMIX / VDN value factorisation | implemented and unit-tested; a **smoke test** (3 seeds, 4,000 steps, slots not rotated, widths not matched) runs end to end and is not a comparison of the methods ([§ 8.16](docs/08_results.md#qmix-benchmark)) | shared |
+| Structured league (Elo, payoff matrix, PFSP, Nash solver) | implemented and unit-tested; the campaign script checks the bookkeeping over untrained controllers and **trains no policy across generations**, so no league result exists ([§ 8.17](docs/08_results.md#league-benchmark)) | shared |
 | Study with every docs/10 remedy on (v3) | 10 seeds × 500k steps: between-seed SD halved for all six arms, CTDE above CTE on all ten seeds (*p* = 0.002) ([§ 8.14](docs/08_results.md#v3)) | 10 seeds, nothing separates |
 | Which remedy does it | `SPAWN_CYCLE_PER_MATCH` and `ARENA_LAYOUT=symmetric` one at a time, 10 seeds each, then the same checkpoints re-read with the key flipped in the evaluation only: both act through the held-out readout, neither through training ([§ 8.14](docs/08_results.md#which-remedy)) | same |
 | v3 checkpoints on the opponent scales | versioned, and played on the round-robin (30,000 matches, 12 of 15 pairs separate, CTDE-Comm fifth), the random and the scripted scale ([§ 8.14](docs/08_results.md#v3-pools)) | same |
@@ -407,7 +409,8 @@ and a positive value samples the policy's softmax at that temperature
 │   ├── config.py               # .env -> ArenaConfig (incl. PARADIGM_CYCLE and the docs/10 switches), seed_all()
 │   ├── models.py               # snapshots, TeamMetrics.as_summary, MatchResult
 │   ├── controllers/            # base.py (features, rays), rl_controller.py (all six arms), scripted.py
-│   ├── rl/                     # actions, buffer + GAE, networks, ppo, league (past-self opponents)
+│   ├── rl/                     # actions, buffer + GAE, networks, ppo, qmix/vdn, league (past-self pool; league rating machinery)
+│   ├── env/                    # pettingzoo_env.py: ParallelEnv-style interface, no PettingZoo dependency
 │   ├── systems/                # match_variant, simulation, vector (batched evaluator), metrics, plotting
 │   └── ui/dashboard.py         # in-game overlay text
 ├── tests/                      # counts in the status table above; incl. tree-parity, collision geometry, the round-robin statistics, the checkpoint-archive pairing and artefact-path portability
