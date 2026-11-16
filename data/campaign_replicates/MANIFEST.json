@@ -1,7 +1,7 @@
 {
-  "generated_utc": "2026-11-02T18:51:39+00:00",
+  "generated_utc": "2026-11-16T01:56:20+00:00",
   "purpose": "Checkpoints of the configuration ablations in docs/08_results.md#ablations, versioned so an arm can be replayed without retraining it and its capacity is recorded somewhere other than the campaign script.",
-  "produced_by": "no_dr / narrow_64 / wide_256: bash scripts/run_ablation_campaign.sh, then bash scripts/run_no_dr_extension.sh for the seeds no_dr carries past three; v3: bash scripts/run_v3_campaign.sh; spawn_cycle / symmetric: bash scripts/run_item16_campaign.sh",
+  "produced_by": "no_dr / narrow_64 / wide_256: bash scripts/run_ablation_campaign.sh, then bash scripts/run_no_dr_extension.sh for the seeds no_dr carries past three; v3: bash scripts/run_v3_campaign.sh; spawn_cycle / symmetric: bash scripts/run_item16_campaign.sh; qmix_matched / qmix_width128: bash scripts/run_item19_campaign.sh",
   "baseline": "each arm's 'baseline' field: results/study (PyTorch, both experiments, 500000 steps, domain randomisation on, RL_HIDDEN_DIM=128, seeds 1-10) for the PyTorch-era arms, results/study_jax (the same on the JAX runtime) for v3 and the single-key arms",
   "seed_coverage": "each arm's 'seeds' field lists what its scratch actually holds, discovered per experiment rather than assumed; report_study.py pairs on seed number, so an arm with fewer seeds than the control is compared on the shared ones only",
   "reproduce_training": "bash scripts/run_ablation_campaign.sh, or one arm on its own: env RL_HIDDEN_DIM=64 python scripts/run_study.py --steps 500000 --seeds 1,2,3 --jobs 3 --eval-matches 150 --out data/runs_ablation_narrow_64 --results-dir results/ablation_narrow_64",
@@ -4017,6 +4017,852 @@
               "bytes": 199663,
               "hidden_dim": 128,
               "actor_parameters": 35465
+            }
+          }
+        }
+      }
+    },
+    "qmix_matched": {
+      "overrides": {
+        "PARADIGM_CYCLE": "QMIX,VDN,CTDE",
+        "RL_PARAM_TARGET": "74506"
+      },
+      "baseline": null,
+      "seeds": {
+        "exp3": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ]
+      },
+      "sets": {
+        "exp3_seed1": {
+          "trained_as": {
+            "PARADIGM_CYCLE": "QMIX,VDN,CTDE",
+            "RL_PARAM_TARGET": "74506"
+          },
+          "source_scratch": "data/runs_qmix_matched/exp3_seed1",
+          "seed": 1,
+          "completed_steps": 500000,
+          "target_steps": 500000,
+          "train_seconds": 2919.9,
+          "domain_randomization": true,
+          "paradigm_rotation": 1,
+          "paradigms": {
+            "Team 1": "VDN",
+            "Team 2": "CTDE",
+            "Team 3": "QMIX"
+          },
+          "held_out_greedy_matches": 150,
+          "hidden_dim": null,
+          "files": {
+            "team_1_vdn.npz": {
+              "sha256": "cee2b6821153ce6f4cc8e5d0f042f4b9576f9306bfb81c36b5982bd4be27c59a",
+              "bytes": 281466,
+              "hidden_dim": 264,
+              "actor_parameters": 74720
+            },
+            "team_2_ctde.npz": {
+              "sha256": "9772f24350f7d60ea155c79191db0adc447b3cb41f55f98411a30f566f17d18c",
+              "bytes": 280384,
+              "hidden_dim": 128,
+              "actor_parameters": 35465
+            },
+            "team_3_qmix.npz": {
+              "sha256": "d42193e8e77995e46be26179e3aed7c752f0c2ea0023091d01886219889fec9d",
+              "bytes": 284019,
+              "hidden_dim": 212,
+              "actor_parameters": 48980
+            }
+          }
+        },
+        "exp3_seed2": {
+          "trained_as": {
+            "PARADIGM_CYCLE": "QMIX,VDN,CTDE",
+            "RL_PARAM_TARGET": "74506"
+          },
+          "source_scratch": "data/runs_qmix_matched/exp3_seed2",
+          "seed": 2,
+          "completed_steps": 500000,
+          "target_steps": 500000,
+          "train_seconds": 2900.2,
+          "domain_randomization": true,
+          "paradigm_rotation": 2,
+          "paradigms": {
+            "Team 1": "CTDE",
+            "Team 2": "QMIX",
+            "Team 3": "VDN"
+          },
+          "held_out_greedy_matches": 150,
+          "hidden_dim": null,
+          "files": {
+            "team_1_ctde.npz": {
+              "sha256": "f77e8ec3ce3be8f08cfd5f4ffa90ae94584f1719e12cce3539fe5249bfb7e61f",
+              "bytes": 280039,
+              "hidden_dim": 128,
+              "actor_parameters": 35465
+            },
+            "team_2_qmix.npz": {
+              "sha256": "80a3908523aa87d0d74fcad6a01a698d312fb2acd0178ff9cac4b2cffc96cf0d",
+              "bytes": 283768,
+              "hidden_dim": 212,
+              "actor_parameters": 48980
+            },
+            "team_3_vdn.npz": {
+              "sha256": "6ce08a0f84411747609a7e4a5494e4ac84aad8312659fec628a3f273666568aa",
+              "bytes": 280669,
+              "hidden_dim": 264,
+              "actor_parameters": 74720
+            }
+          }
+        },
+        "exp3_seed3": {
+          "trained_as": {
+            "PARADIGM_CYCLE": "QMIX,VDN,CTDE",
+            "RL_PARAM_TARGET": "74506"
+          },
+          "source_scratch": "data/runs_qmix_matched/exp3_seed3",
+          "seed": 3,
+          "completed_steps": 500000,
+          "target_steps": 500000,
+          "train_seconds": 2900.8,
+          "domain_randomization": true,
+          "paradigm_rotation": 0,
+          "paradigms": {
+            "Team 1": "QMIX",
+            "Team 2": "VDN",
+            "Team 3": "CTDE"
+          },
+          "held_out_greedy_matches": 150,
+          "hidden_dim": null,
+          "files": {
+            "team_1_qmix.npz": {
+              "sha256": "b95d68287b929ebd093cb335f35781e063e833bc5802a31242b9507a50dc8322",
+              "bytes": 283901,
+              "hidden_dim": 212,
+              "actor_parameters": 48980
+            },
+            "team_2_vdn.npz": {
+              "sha256": "081163bbb25d9adfa86e70acfe9962538b92b525ea3ed192146dca1b2789bba5",
+              "bytes": 281733,
+              "hidden_dim": 264,
+              "actor_parameters": 74720
+            },
+            "team_3_ctde.npz": {
+              "sha256": "e5caaa1a23fac7b712456e9e59f82f81ecade21839a97a6c2e211a8d3bea4f27",
+              "bytes": 280215,
+              "hidden_dim": 128,
+              "actor_parameters": 35465
+            }
+          }
+        },
+        "exp3_seed4": {
+          "trained_as": {
+            "PARADIGM_CYCLE": "QMIX,VDN,CTDE",
+            "RL_PARAM_TARGET": "74506"
+          },
+          "source_scratch": "data/runs_qmix_matched/exp3_seed4",
+          "seed": 4,
+          "completed_steps": 500000,
+          "target_steps": 500000,
+          "train_seconds": 2863.1,
+          "domain_randomization": true,
+          "paradigm_rotation": 1,
+          "paradigms": {
+            "Team 1": "VDN",
+            "Team 2": "CTDE",
+            "Team 3": "QMIX"
+          },
+          "held_out_greedy_matches": 150,
+          "hidden_dim": null,
+          "files": {
+            "team_1_vdn.npz": {
+              "sha256": "e9193c90f0e91d7fa84263ac59835cdb7b4775f4e445977c510aaae60508f5df",
+              "bytes": 281130,
+              "hidden_dim": 264,
+              "actor_parameters": 74720
+            },
+            "team_2_ctde.npz": {
+              "sha256": "9cdf195f747265b6532659de9186f17d13efe2df3ffb2fb491877dfe751ee217",
+              "bytes": 280195,
+              "hidden_dim": 128,
+              "actor_parameters": 35465
+            },
+            "team_3_qmix.npz": {
+              "sha256": "ed57ac3d1c29858df128b1f1cedb5afe86e837f6a9ded57c4ccf24e6805e9a6c",
+              "bytes": 283585,
+              "hidden_dim": 212,
+              "actor_parameters": 48980
+            }
+          }
+        },
+        "exp3_seed5": {
+          "trained_as": {
+            "PARADIGM_CYCLE": "QMIX,VDN,CTDE",
+            "RL_PARAM_TARGET": "74506"
+          },
+          "source_scratch": "data/runs_qmix_matched/exp3_seed5",
+          "seed": 5,
+          "completed_steps": 500000,
+          "target_steps": 500000,
+          "train_seconds": 2917.2,
+          "domain_randomization": true,
+          "paradigm_rotation": 2,
+          "paradigms": {
+            "Team 1": "CTDE",
+            "Team 2": "QMIX",
+            "Team 3": "VDN"
+          },
+          "held_out_greedy_matches": 150,
+          "hidden_dim": null,
+          "files": {
+            "team_1_ctde.npz": {
+              "sha256": "5c373033010eb64abe4b01cd393230246961bb0bf78d6ee8eb815cd67d989676",
+              "bytes": 280165,
+              "hidden_dim": 128,
+              "actor_parameters": 35465
+            },
+            "team_2_qmix.npz": {
+              "sha256": "c0b6242a0148451ae7fa2866afb85a6d3c68417a00a091f69d94583a9cfbd7a3",
+              "bytes": 283758,
+              "hidden_dim": 212,
+              "actor_parameters": 48980
+            },
+            "team_3_vdn.npz": {
+              "sha256": "3c7a84811cb033084e257c16d4fed3776153008ec693848bd4f1c23ea55fcc40",
+              "bytes": 281900,
+              "hidden_dim": 264,
+              "actor_parameters": 74720
+            }
+          }
+        },
+        "exp3_seed6": {
+          "trained_as": {
+            "PARADIGM_CYCLE": "QMIX,VDN,CTDE",
+            "RL_PARAM_TARGET": "74506"
+          },
+          "source_scratch": "data/runs_qmix_matched/exp3_seed6",
+          "seed": 6,
+          "completed_steps": 500000,
+          "target_steps": 500000,
+          "train_seconds": 2957.4,
+          "domain_randomization": true,
+          "paradigm_rotation": 0,
+          "paradigms": {
+            "Team 1": "QMIX",
+            "Team 2": "VDN",
+            "Team 3": "CTDE"
+          },
+          "held_out_greedy_matches": 150,
+          "hidden_dim": null,
+          "files": {
+            "team_1_qmix.npz": {
+              "sha256": "3357ae69ea4f2aa3395be7a41f441598c681af9ed9ce110ad4c5de7577441345",
+              "bytes": 283713,
+              "hidden_dim": 212,
+              "actor_parameters": 48980
+            },
+            "team_2_vdn.npz": {
+              "sha256": "214dca3cbeacc2f76bfb4460981d873303b981680df1e1642de59fa428604b55",
+              "bytes": 281201,
+              "hidden_dim": 264,
+              "actor_parameters": 74720
+            },
+            "team_3_ctde.npz": {
+              "sha256": "43ba07bd233a6bc582bc0c65ba77eadcb04f3761eba5ba6166c129a98a57bd70",
+              "bytes": 280174,
+              "hidden_dim": 128,
+              "actor_parameters": 35465
+            }
+          }
+        },
+        "exp3_seed7": {
+          "trained_as": {
+            "PARADIGM_CYCLE": "QMIX,VDN,CTDE",
+            "RL_PARAM_TARGET": "74506"
+          },
+          "source_scratch": "data/runs_qmix_matched/exp3_seed7",
+          "seed": 7,
+          "completed_steps": 500000,
+          "target_steps": 500000,
+          "train_seconds": 2917.4,
+          "domain_randomization": true,
+          "paradigm_rotation": 1,
+          "paradigms": {
+            "Team 1": "VDN",
+            "Team 2": "CTDE",
+            "Team 3": "QMIX"
+          },
+          "held_out_greedy_matches": 150,
+          "hidden_dim": null,
+          "files": {
+            "team_1_vdn.npz": {
+              "sha256": "8e14ad82627a82b4656f199ea7e4200da3b9ec189d719efde3b74bfcfa9c52a7",
+              "bytes": 281562,
+              "hidden_dim": 264,
+              "actor_parameters": 74720
+            },
+            "team_2_ctde.npz": {
+              "sha256": "fa51416652ea41a1aeffc06dc26a76d8e8c246a1ce8eee05cfc60ca6adfccba0",
+              "bytes": 280239,
+              "hidden_dim": 128,
+              "actor_parameters": 35465
+            },
+            "team_3_qmix.npz": {
+              "sha256": "de0f732ee00c812b8ab5672dd0f20ef354c372131e23a4a27759d05777aa47f0",
+              "bytes": 283601,
+              "hidden_dim": 212,
+              "actor_parameters": 48980
+            }
+          }
+        },
+        "exp3_seed8": {
+          "trained_as": {
+            "PARADIGM_CYCLE": "QMIX,VDN,CTDE",
+            "RL_PARAM_TARGET": "74506"
+          },
+          "source_scratch": "data/runs_qmix_matched/exp3_seed8",
+          "seed": 8,
+          "completed_steps": 500000,
+          "target_steps": 500000,
+          "train_seconds": 3031.2,
+          "domain_randomization": true,
+          "paradigm_rotation": 2,
+          "paradigms": {
+            "Team 1": "CTDE",
+            "Team 2": "QMIX",
+            "Team 3": "VDN"
+          },
+          "held_out_greedy_matches": 150,
+          "hidden_dim": null,
+          "files": {
+            "team_1_ctde.npz": {
+              "sha256": "655e0b67cd0362de7ef918a1c06c6b840c7e19e4a47df338091ee736711d2d3c",
+              "bytes": 280233,
+              "hidden_dim": 128,
+              "actor_parameters": 35465
+            },
+            "team_2_qmix.npz": {
+              "sha256": "7249f1732d51caa8d5f4e3a9e578140b1e9530eb70d0c4d2c092c990162908bd",
+              "bytes": 283816,
+              "hidden_dim": 212,
+              "actor_parameters": 48980
+            },
+            "team_3_vdn.npz": {
+              "sha256": "0d420ee2c295200ae9efdd8c45eab6d695fe3d18d5f5d33c7478e3d4e3e11d96",
+              "bytes": 281244,
+              "hidden_dim": 264,
+              "actor_parameters": 74720
+            }
+          }
+        },
+        "exp3_seed9": {
+          "trained_as": {
+            "PARADIGM_CYCLE": "QMIX,VDN,CTDE",
+            "RL_PARAM_TARGET": "74506"
+          },
+          "source_scratch": "data/runs_qmix_matched/exp3_seed9",
+          "seed": 9,
+          "completed_steps": 500000,
+          "target_steps": 500000,
+          "train_seconds": 2892.9,
+          "domain_randomization": true,
+          "paradigm_rotation": 0,
+          "paradigms": {
+            "Team 1": "QMIX",
+            "Team 2": "VDN",
+            "Team 3": "CTDE"
+          },
+          "held_out_greedy_matches": 150,
+          "hidden_dim": null,
+          "files": {
+            "team_1_qmix.npz": {
+              "sha256": "c0029b24c92f23a07c2b2630708581e7e299b34edfa3405e9b181d81e81195ff",
+              "bytes": 283608,
+              "hidden_dim": 212,
+              "actor_parameters": 48980
+            },
+            "team_2_vdn.npz": {
+              "sha256": "de2a524186ea2769f732fb3a36cf3ccbf168fad6df877f1042f5c12c09ed5590",
+              "bytes": 281548,
+              "hidden_dim": 264,
+              "actor_parameters": 74720
+            },
+            "team_3_ctde.npz": {
+              "sha256": "1eeb38f33905500fb30a03c800c480b1da6f4a1a4765951f163424513cbf7db0",
+              "bytes": 280085,
+              "hidden_dim": 128,
+              "actor_parameters": 35465
+            }
+          }
+        },
+        "exp3_seed10": {
+          "trained_as": {
+            "PARADIGM_CYCLE": "QMIX,VDN,CTDE",
+            "RL_PARAM_TARGET": "74506"
+          },
+          "source_scratch": "data/runs_qmix_matched/exp3_seed10",
+          "seed": 10,
+          "completed_steps": 500000,
+          "target_steps": 500000,
+          "train_seconds": 2811.5,
+          "domain_randomization": true,
+          "paradigm_rotation": 1,
+          "paradigms": {
+            "Team 1": "VDN",
+            "Team 2": "CTDE",
+            "Team 3": "QMIX"
+          },
+          "held_out_greedy_matches": 150,
+          "hidden_dim": null,
+          "files": {
+            "team_1_vdn.npz": {
+              "sha256": "9c6c428dc494656e63970491bd8868380b4e22f2bf9d4cb58a16b00f744207de",
+              "bytes": 281000,
+              "hidden_dim": 264,
+              "actor_parameters": 74720
+            },
+            "team_2_ctde.npz": {
+              "sha256": "7c68ae38421ff20541d908c6646bb86d1bf7b36da39d2be6db2d54477044d52b",
+              "bytes": 280186,
+              "hidden_dim": 128,
+              "actor_parameters": 35465
+            },
+            "team_3_qmix.npz": {
+              "sha256": "9a025c1b4b88e41ba31afb778ac95627476927d330575fd59467faee92609f31",
+              "bytes": 283367,
+              "hidden_dim": 212,
+              "actor_parameters": 48980
+            }
+          }
+        }
+      }
+    },
+    "qmix_width128": {
+      "overrides": {
+        "PARADIGM_CYCLE": "QMIX,VDN,CTDE",
+        "RL_HIDDEN_DIM": "128"
+      },
+      "baseline": "results/study_qmix_matched",
+      "seeds": {
+        "exp3": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ]
+      },
+      "sets": {
+        "exp3_seed1": {
+          "trained_as": {
+            "PARADIGM_CYCLE": "QMIX,VDN,CTDE",
+            "RL_HIDDEN_DIM": "128"
+          },
+          "source_scratch": "data/runs_qmix_width128/exp3_seed1",
+          "seed": 1,
+          "completed_steps": 500000,
+          "target_steps": 500000,
+          "train_seconds": 2220.1,
+          "domain_randomization": true,
+          "paradigm_rotation": 1,
+          "paradigms": {
+            "Team 1": "VDN",
+            "Team 2": "CTDE",
+            "Team 3": "QMIX"
+          },
+          "held_out_greedy_matches": 150,
+          "hidden_dim": 128,
+          "files": {
+            "team_1_vdn.npz": {
+              "sha256": "37b09f7686035a39122d775d1354e92fd3bc47dc683ffdd60f3655b5a959bd0b",
+              "bytes": 71922,
+              "hidden_dim": 128,
+              "actor_parameters": 18824
+            },
+            "team_2_ctde.npz": {
+              "sha256": "ef01aa0ce485ee2d6c72555b77c51872313fd720b2c239b3dee2a3134473c220",
+              "bytes": 280200,
+              "hidden_dim": 128,
+              "actor_parameters": 35465
+            },
+            "team_3_qmix.npz": {
+              "sha256": "467cbbe3066bbd624f503a752459ddd842267f1c161e1ae32d0a5bccdcef0fd0",
+              "bytes": 171121,
+              "hidden_dim": 128,
+              "actor_parameters": 18824
+            }
+          }
+        },
+        "exp3_seed2": {
+          "trained_as": {
+            "PARADIGM_CYCLE": "QMIX,VDN,CTDE",
+            "RL_HIDDEN_DIM": "128"
+          },
+          "source_scratch": "data/runs_qmix_width128/exp3_seed2",
+          "seed": 2,
+          "completed_steps": 500000,
+          "target_steps": 500000,
+          "train_seconds": 2317.1,
+          "domain_randomization": true,
+          "paradigm_rotation": 2,
+          "paradigms": {
+            "Team 1": "CTDE",
+            "Team 2": "QMIX",
+            "Team 3": "VDN"
+          },
+          "held_out_greedy_matches": 150,
+          "hidden_dim": 128,
+          "files": {
+            "team_1_ctde.npz": {
+              "sha256": "bcb2313171cde31d6ea0a76402c130479be7f4608d8f8cb8a277bfeaa97bd403",
+              "bytes": 280209,
+              "hidden_dim": 128,
+              "actor_parameters": 35465
+            },
+            "team_2_qmix.npz": {
+              "sha256": "8ac8d463fe3af02dd89312df8cd8ce91dab697c97b123343e70f86804694c4af",
+              "bytes": 171175,
+              "hidden_dim": 128,
+              "actor_parameters": 18824
+            },
+            "team_3_vdn.npz": {
+              "sha256": "a55ef28ffc97dd6912e502057819430cdda4eb96aac8a917a83e3d4a9c24ffea",
+              "bytes": 72052,
+              "hidden_dim": 128,
+              "actor_parameters": 18824
+            }
+          }
+        },
+        "exp3_seed3": {
+          "trained_as": {
+            "PARADIGM_CYCLE": "QMIX,VDN,CTDE",
+            "RL_HIDDEN_DIM": "128"
+          },
+          "source_scratch": "data/runs_qmix_width128/exp3_seed3",
+          "seed": 3,
+          "completed_steps": 500000,
+          "target_steps": 500000,
+          "train_seconds": 2485.4,
+          "domain_randomization": true,
+          "paradigm_rotation": 0,
+          "paradigms": {
+            "Team 1": "QMIX",
+            "Team 2": "VDN",
+            "Team 3": "CTDE"
+          },
+          "held_out_greedy_matches": 150,
+          "hidden_dim": 128,
+          "files": {
+            "team_1_qmix.npz": {
+              "sha256": "a84ada4b9e6f84de254c12b0ee3d4a60c5add0d7ab8b62a154483b66258a5613",
+              "bytes": 171202,
+              "hidden_dim": 128,
+              "actor_parameters": 18824
+            },
+            "team_2_vdn.npz": {
+              "sha256": "aaf6867258675a213f764a90d992815a27c0340197bebd7a1023f53825d5aaf6",
+              "bytes": 72028,
+              "hidden_dim": 128,
+              "actor_parameters": 18824
+            },
+            "team_3_ctde.npz": {
+              "sha256": "fe69efad21919cc08d472e673124c3918127e3c43a31fd6454b74244f528caf0",
+              "bytes": 280076,
+              "hidden_dim": 128,
+              "actor_parameters": 35465
+            }
+          }
+        },
+        "exp3_seed4": {
+          "trained_as": {
+            "PARADIGM_CYCLE": "QMIX,VDN,CTDE",
+            "RL_HIDDEN_DIM": "128"
+          },
+          "source_scratch": "data/runs_qmix_width128/exp3_seed4",
+          "seed": 4,
+          "completed_steps": 500000,
+          "target_steps": 500000,
+          "train_seconds": 2531.9,
+          "domain_randomization": true,
+          "paradigm_rotation": 1,
+          "paradigms": {
+            "Team 1": "VDN",
+            "Team 2": "CTDE",
+            "Team 3": "QMIX"
+          },
+          "held_out_greedy_matches": 150,
+          "hidden_dim": 128,
+          "files": {
+            "team_1_vdn.npz": {
+              "sha256": "46a8de67e9a7f1c1db94efe86e9dc77f1383f6609474a6f960e084e4a520e3dc",
+              "bytes": 71966,
+              "hidden_dim": 128,
+              "actor_parameters": 18824
+            },
+            "team_2_ctde.npz": {
+              "sha256": "71ab1b26e5c7751ea1384d81846d25c0b1076c059e274348fa070397bb64e148",
+              "bytes": 280196,
+              "hidden_dim": 128,
+              "actor_parameters": 35465
+            },
+            "team_3_qmix.npz": {
+              "sha256": "bb0be437241d613efdb3669268479206ca0b63be58d894aa8e7766c639c693d1",
+              "bytes": 171162,
+              "hidden_dim": 128,
+              "actor_parameters": 18824
+            }
+          }
+        },
+        "exp3_seed5": {
+          "trained_as": {
+            "PARADIGM_CYCLE": "QMIX,VDN,CTDE",
+            "RL_HIDDEN_DIM": "128"
+          },
+          "source_scratch": "data/runs_qmix_width128/exp3_seed5",
+          "seed": 5,
+          "completed_steps": 500000,
+          "target_steps": 500000,
+          "train_seconds": 3507.9,
+          "domain_randomization": true,
+          "paradigm_rotation": 2,
+          "paradigms": {
+            "Team 1": "CTDE",
+            "Team 2": "QMIX",
+            "Team 3": "VDN"
+          },
+          "held_out_greedy_matches": 150,
+          "hidden_dim": 128,
+          "files": {
+            "team_1_ctde.npz": {
+              "sha256": "f04755dbda400cfb3875300a2599d51b00158f9e6db92a60dd5d573da2ae14ba",
+              "bytes": 280215,
+              "hidden_dim": 128,
+              "actor_parameters": 35465
+            },
+            "team_2_qmix.npz": {
+              "sha256": "2f393bd101061e0a396417be63c6ea3e54ca0b3dd739ce692cd3eb88e96acb63",
+              "bytes": 171320,
+              "hidden_dim": 128,
+              "actor_parameters": 18824
+            },
+            "team_3_vdn.npz": {
+              "sha256": "57021f80e896ea6049af12661e7e4b0ec7b42a2ab654c6395b4c5f8f062c4d11",
+              "bytes": 72028,
+              "hidden_dim": 128,
+              "actor_parameters": 18824
+            }
+          }
+        },
+        "exp3_seed6": {
+          "trained_as": {
+            "PARADIGM_CYCLE": "QMIX,VDN,CTDE",
+            "RL_HIDDEN_DIM": "128"
+          },
+          "source_scratch": "data/runs_qmix_width128/exp3_seed6",
+          "seed": 6,
+          "completed_steps": 500000,
+          "target_steps": 500000,
+          "train_seconds": 3544.2,
+          "domain_randomization": true,
+          "paradigm_rotation": 0,
+          "paradigms": {
+            "Team 1": "QMIX",
+            "Team 2": "VDN",
+            "Team 3": "CTDE"
+          },
+          "held_out_greedy_matches": 150,
+          "hidden_dim": 128,
+          "files": {
+            "team_1_qmix.npz": {
+              "sha256": "4241c83712d69f70b358760dfe6b7331005fcd7f332ad0348d88ba50f9605f21",
+              "bytes": 171221,
+              "hidden_dim": 128,
+              "actor_parameters": 18824
+            },
+            "team_2_vdn.npz": {
+              "sha256": "202bac97a05336a062f35a606b3f797f39734183de9be38a760b29942bbdd114",
+              "bytes": 71941,
+              "hidden_dim": 128,
+              "actor_parameters": 18824
+            },
+            "team_3_ctde.npz": {
+              "sha256": "eee16793f0f297fb29bf333247b35ea71fcbf3fdca2f962ae48bc31bbd512766",
+              "bytes": 280122,
+              "hidden_dim": 128,
+              "actor_parameters": 35465
+            }
+          }
+        },
+        "exp3_seed7": {
+          "trained_as": {
+            "PARADIGM_CYCLE": "QMIX,VDN,CTDE",
+            "RL_HIDDEN_DIM": "128"
+          },
+          "source_scratch": "data/runs_qmix_width128/exp3_seed7",
+          "seed": 7,
+          "completed_steps": 500000,
+          "target_steps": 500000,
+          "train_seconds": 3603.0,
+          "domain_randomization": true,
+          "paradigm_rotation": 1,
+          "paradigms": {
+            "Team 1": "VDN",
+            "Team 2": "CTDE",
+            "Team 3": "QMIX"
+          },
+          "held_out_greedy_matches": 150,
+          "hidden_dim": 128,
+          "files": {
+            "team_1_vdn.npz": {
+              "sha256": "d758135d3848160f4fe22acdac70a6611d8563778c369f71442c1a1941ca8338",
+              "bytes": 72037,
+              "hidden_dim": 128,
+              "actor_parameters": 18824
+            },
+            "team_2_ctde.npz": {
+              "sha256": "1610678ef0c51ca1a866ecc002599faf30b79b334ad041022bb224f37c602b6d",
+              "bytes": 280034,
+              "hidden_dim": 128,
+              "actor_parameters": 35465
+            },
+            "team_3_qmix.npz": {
+              "sha256": "7852e12384e33d31596352213bbac243e1c468594b5a58133d93e6c66bb1c78a",
+              "bytes": 171141,
+              "hidden_dim": 128,
+              "actor_parameters": 18824
+            }
+          }
+        },
+        "exp3_seed8": {
+          "trained_as": {
+            "PARADIGM_CYCLE": "QMIX,VDN,CTDE",
+            "RL_HIDDEN_DIM": "128"
+          },
+          "source_scratch": "data/runs_qmix_width128/exp3_seed8",
+          "seed": 8,
+          "completed_steps": 500000,
+          "target_steps": 500000,
+          "train_seconds": 3562.5,
+          "domain_randomization": true,
+          "paradigm_rotation": 2,
+          "paradigms": {
+            "Team 1": "CTDE",
+            "Team 2": "QMIX",
+            "Team 3": "VDN"
+          },
+          "held_out_greedy_matches": 150,
+          "hidden_dim": 128,
+          "files": {
+            "team_1_ctde.npz": {
+              "sha256": "9e928f536f3f9a4f9074636bf11498592ae590592e40a6d97962b23fa9d93317",
+              "bytes": 280305,
+              "hidden_dim": 128,
+              "actor_parameters": 35465
+            },
+            "team_2_qmix.npz": {
+              "sha256": "17a7d834326fe05d7ec8c61564c3cab7605733ff3cd48d0f6e0d0aaa0336ca01",
+              "bytes": 171350,
+              "hidden_dim": 128,
+              "actor_parameters": 18824
+            },
+            "team_3_vdn.npz": {
+              "sha256": "56559656a2f5fe29813c28e0a13d459dc35747677a9dec0139fd0ee13c89e32d",
+              "bytes": 71891,
+              "hidden_dim": 128,
+              "actor_parameters": 18824
+            }
+          }
+        },
+        "exp3_seed9": {
+          "trained_as": {
+            "PARADIGM_CYCLE": "QMIX,VDN,CTDE",
+            "RL_HIDDEN_DIM": "128"
+          },
+          "source_scratch": "data/runs_qmix_width128/exp3_seed9",
+          "seed": 9,
+          "completed_steps": 500000,
+          "target_steps": 500000,
+          "train_seconds": 1679.4,
+          "domain_randomization": true,
+          "paradigm_rotation": 0,
+          "paradigms": {
+            "Team 1": "QMIX",
+            "Team 2": "VDN",
+            "Team 3": "CTDE"
+          },
+          "held_out_greedy_matches": 150,
+          "hidden_dim": 128,
+          "files": {
+            "team_1_qmix.npz": {
+              "sha256": "59d30cfe9df9881a499282d3f9b19899b1de08c881c6d37f9769f61b71b2db1f",
+              "bytes": 171146,
+              "hidden_dim": 128,
+              "actor_parameters": 18824
+            },
+            "team_2_vdn.npz": {
+              "sha256": "3f564e151b1fe76f82329f613fa266add2b86e3add9df650c49102811a155875",
+              "bytes": 71997,
+              "hidden_dim": 128,
+              "actor_parameters": 18824
+            },
+            "team_3_ctde.npz": {
+              "sha256": "a7c10932a4bdaa23efb016c099062b0fd7bdb4908bdd6d631f9d6c9facedb77b",
+              "bytes": 280154,
+              "hidden_dim": 128,
+              "actor_parameters": 35465
+            }
+          }
+        },
+        "exp3_seed10": {
+          "trained_as": {
+            "PARADIGM_CYCLE": "QMIX,VDN,CTDE",
+            "RL_HIDDEN_DIM": "128"
+          },
+          "source_scratch": "data/runs_qmix_width128/exp3_seed10",
+          "seed": 10,
+          "completed_steps": 500000,
+          "target_steps": 500000,
+          "train_seconds": 1436.0,
+          "domain_randomization": true,
+          "paradigm_rotation": 1,
+          "paradigms": {
+            "Team 1": "VDN",
+            "Team 2": "CTDE",
+            "Team 3": "QMIX"
+          },
+          "held_out_greedy_matches": 150,
+          "hidden_dim": 128,
+          "files": {
+            "team_1_vdn.npz": {
+              "sha256": "de32e41c35a3e95228dc62566c758088702f4d2d19daae2ee2d86f6b91828ebc",
+              "bytes": 72112,
+              "hidden_dim": 128,
+              "actor_parameters": 18824
+            },
+            "team_2_ctde.npz": {
+              "sha256": "4a78272594f68de07315aba81c2a169819172874fc9a5fe39e6cc0486df5aba5",
+              "bytes": 280154,
+              "hidden_dim": 128,
+              "actor_parameters": 35465
+            },
+            "team_3_qmix.npz": {
+              "sha256": "df60f55ac727fb530d3c3070d85c673b2722c846fe4cbd5c550be65a6fba2eb3",
+              "bytes": 171079,
+              "hidden_dim": 128,
+              "actor_parameters": 18824
             }
           }
         }

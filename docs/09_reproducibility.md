@@ -140,7 +140,7 @@ of them in the same place.
 | `python scripts/train_rl.py --seed S` | 1 | Headless JAX PPO training; seeded smoke path verified, and the full study re-trained on it ([§ 8.14](08_results.md#v3)) |
 | `python main.py` | 1 | Ursina 3D window, greedy policies loaded from `data/checkpoints/`; demo matches record under `data/demo/`, not the versioned metrics tree |
 | `python scripts/plot_metrics.py` | 1 | Reads `data/metrics/summary.json` → `exports/metrics/` |
-| `python -m pytest tests/ -q`<!--auto:cmd-exp1--> | 1 | 245 passed, 1 skipped (verified 2026-11-15) |
+| `python -m pytest tests/ -q`<!--auto:cmd-exp1--> | 1 | 264 passed, 1 skipped (verified 2026-11-15) |
 | `python scripts/check_runtime.py` | either | Refuses an interpreter that is not the JAX pin + Rust extension; campaign scripts call it through `scripts/_runtime.sh` |
 | `cd ctde_arena && python scripts/train_rl.py` | 2 | Same, plus MLflow scalar and checkpoint-artefact logging |
 | `cd ctde_arena && mlflow ui --backend-store-uri file:./mlruns` | 2 | Tracking UI |
@@ -148,6 +148,7 @@ of them in the same place.
 | `cd ctde_arena && python -m pytest tests/ -q`<!--auto:cmd-exp2--> | 2 | 90 passed, 1 skipped (verified 2026-11-15) |
 | `docker build -t ctde-arena -f ctde_arena/Dockerfile . && docker run --rm -v ${PWD}/ctde_arena/data:/repo/ctde_arena/data -v ${PWD}/ctde_arena/mlruns:/repo/ctde_arena/mlruns ctde-arena` | 2 | Containerised training; built from the repository root because the engine is shared |
 | `bash scripts/run_item16_campaign.sh` | both | docs/11 item 16 as a resumable queue: the v3 checkpoints on the round-robin, random and scripted scales (66, 9 and 13 min), then `SPAWN_CYCLE_PER_MATCH` and `ARENA_LAYOUT=symmetric` one at a time at seeds 1-10 (83.7 and 151.2 min at four concurrent replicates), then versioning their checkpoints ([§ 8.14](08_results.md#which-remedy)) |
+| `bash scripts/run_item19_campaign.sh` | root | docs/11 item 19 as a resumable queue: QMIX / VDN / CTDE with parameters matched to 74,506 (158.8 min at four concurrent replicates) and at width 128 (135.9 min), then the JAX study retrained with valid learning-curve points (104.9 min; experiment 2 under `ctde_arena/data/runs_jax_curves`), then versioning the QMIX checkpoints ([§ 8.16](08_results.md#qmix-benchmark), [§ 8.1](08_results.md#learning-curves)) |
 | `bash scripts/run_remedy_readout.sh` | both | Re-reads the JAX, single-key, v3 and published PyTorch checkpoints at T = 0 with slot remedies flipped in the evaluation only, into `results/readout_remedies/`; controls reproduce published per-seed numbers, and `analyse_spread.py` partitions the variance |
 | `bash scripts/run_v3_campaign.sh` | both | The resumable queue behind [§ 8.14](08_results.md#v3): symmetric-arena baseline, JAX replication, the v3 study, scripted opponents, capacity arms at ten seeds, the `no_dr` random pool |
 | `python scripts/report_study.py --sampled-readout results/readout/T0.5 --json-out results/study/coupled_tests.json` | both | The study table under both readouts, Friedman and sign-flip tests, bootstrap intervals on the secondary metrics |
@@ -267,9 +268,9 @@ used to be typed, and went stale with every new test:
 <!--auto:pytest-block-->
 ```
 $ python -m pytest tests/ -q
-245 passed, 1 skipped in 112.85s
+264 passed, 1 skipped in 116.20s
 $ cd ctde_arena && python -m pytest tests/ -q
-90 passed, 1 skipped in 24.66s
+90 passed, 1 skipped in 22.77s
 ```
 <!--/auto-->
 
@@ -297,8 +298,8 @@ previous implementation recorded:
 
 | Tree | Statements | Missing | Statement | Branch | Runtime measured |
 |---|---:|---:|---:|---:|---|
-| Experiment 1<!--auto:cov-exp1--> | 3,006 | 266 | **91 %** | **80 %** | JAX/Rust |
-| Experiment 2 (`ctde_arena/`)<!--auto:cov-exp2--> | 3,006 | 1172 | **61 %** | **50 %** | JAX/Rust |
+| Experiment 1<!--auto:cov-exp1--> | 3,055 | 258 | **92 %** | **81 %** | JAX/Rust |
+| Experiment 2 (`ctde_arena/`)<!--auto:cov-exp2--> | 3,055 | 1212 | **60 %** | **49 %** | JAX/Rust |
 | Experiment 1 | 1,548 | 91 | 94 % | — | PyTorch, historical |
 | Experiment 2 (`ctde_arena/`) | 1,660 | 187 | 89 % | — | PyTorch, historical |
 
@@ -661,7 +662,7 @@ inclination to replay 4,500 matches.
 
 ## 9.7 Artefact inventory
 
-Every versioned experiment artefact (818 files), with SHA-256 for integrity checking. Regenerate this section with `python scripts/report_inventory.py`; it is built from `git ls-files`, so it cannot drift from what is actually committed, and each hash is of the blob Git stores rather than of the file on disk — a text artefact checked out with CRLF on Windows hashes differently from the same committed bytes on Linux, and a reader on any platform should be able to reproduce this column.
+Every versioned experiment artefact (891 files), with SHA-256 for integrity checking. Regenerate this section with `python scripts/report_inventory.py`; it is built from `git ls-files`, so it cannot drift from what is actually committed, and each hash is of the blob Git stores rather than of the file on disk — a text artefact checked out with CRLF on Windows hashes differently from the same committed bytes on Linux, and a reader on any platform should be able to reproduce this column.
 
 **Promoted replicate.** The artefacts that match the current code. Chosen by `promote_run.py --seed median`, which is the replicate with the least L1 distance to the per-arm study means; `PROVENANCE.json` records the choice and the full run summary behind it.
 
@@ -941,6 +942,24 @@ Every versioned experiment artefact (818 files), with SHA-256 for integrity chec
 | `results/study_qmix/per_seed_metrics.csv` | 794 | `15113aa42f5bcadf0aa92df21ceabe53f58168074e5daf0ac344b3254ee29338` |
 | `results/study_qmix/summary.json` | 476 | `04b1b03e72bd1a1b86169e78ae98097b5e06e9f2d2d41f71efc43dcd7f0bbe05` |
 
+**docs/11 item 19 and A-60.** What `scripts/run_item19_campaign.sh` measured: QMIX, VDN and CTDE under the study's own protocol -- ten seeds at 500,000 steps, 150 held-out greedy matches, the `seed % 3` slot rotation -- once with total trainable parameters matched (`study_qmix_matched/`) and once with every arm at width 128 (`study_qmix_width128/`), both with the QMIX loss masking dead agents ([§ 8.16](08_results.md#qmix-benchmark)); and the JAX replication re-run with learning-curve points that play the run's own networks (`study_jax_curves/`, [A-60](11_code_audit.md#the-intermediate-learning-curve-points-measured-untrained-networks)). The training runs are git-ignored scratch under `data/runs_qmix_*/`, `data/runs_jax_curves/` and `ctde_arena/data/runs_jax_curves/`; the QMIX checkpoints are versioned under `data/campaign_replicates/`.
+
+| Path | Bytes | SHA-256 |
+|---|---:|---|
+| `results/study_jax_curves/analysis.json` | 4,210 | `43756c8a667544d7fe6b5a3d28f7273da7449036527bf6cd4f979f57e1c643ab` |
+| `results/study_jax_curves/coupled_tests.json` | 4,779 | `c79909e1f1dbd2472b42c04a2567857a46c376895e4e769fd9f9ded16cf95e79` |
+| `results/study_jax_curves/learning_curves.png` | 122,182 | `cef7312cd43ab00e46594674ec0f29f4c1c99188a2a70bc597587749a0b7a3c1` |
+| `results/study_jax_curves/per_seed_metrics.csv` | 5,234 | `8da1d6c851ab19c63428b41c86bfc32f0c61d44e3fcee9bdff77b0325b51799a` |
+| `results/study_jax_curves/report.md` | 8,027 | `7b45c0a63751e3cc2311da587322545819c93685ef4ca395093f953699ee0205` |
+| `results/study_qmix_matched/analysis.json` | 2,090 | `dc160cfb7fdb81a9b15faf94fa47f65eb005089f63cb06c045df7fb4f7bea759` |
+| `results/study_qmix_matched/coupled_tests.json` | 2,361 | `dafe4cee54fc5af7f786a845a88450c575f8de0366e10d13131c1b9d25c93baf` |
+| `results/study_qmix_matched/per_seed_metrics.csv` | 2,663 | `121dde71770755b39e29f0bf34e04af49c9fcf57d38c6c9e8bb2bfcba1134fff` |
+| `results/study_qmix_matched/report.md` | 3,508 | `3181422b5cb3591e5a9f03c0a01d0a34ebfd0a4a55b7f130523123542d158f64` |
+| `results/study_qmix_width128/analysis.json` | 2,096 | `b3529145742620c611ee7520abce2a07affbacfb1cdc1b4a7e02c66914383957` |
+| `results/study_qmix_width128/coupled_tests.json` | 2,367 | `3849c11b3bbb576cdf1ca9122feb5dcb21a988672f863f65248bda6bd1cd07b7` |
+| `results/study_qmix_width128/per_seed_metrics.csv` | 2,682 | `ed8f4407e3ff71e02331a395149331d4e4a2ceaa236d399bd804a86092f827ca` |
+| `results/study_qmix_width128/report.md` | 4,176 | `6a94169734d09fe1e9ff73324911d4a707aca0954d2a79ceb7b26fa23358b8b8` |
+
 **Optimiser traces and the analysis of them.** `results/trace_analysis.json`: the KL, entropy and value-loss traces of the re-trained twenty replicates joined to the published per-replicate reads, with the two controls the analysis rests on recorded alongside it — every produced checkpoint hash-matches `data/training_replicates/`, and the re-trained held-out rates match `results/study/` to 3.3e-05. The per-run `training_log.json` files themselves are git-ignored scratch under `data/runs_traces/`; this is the derived summary, reproducible with `scripts/analyse_traces.py` from a machine that has re-run the campaign.
 
 | Path | Bytes | SHA-256 |
@@ -1128,11 +1147,11 @@ Every versioned experiment artefact (818 files), with SHA-256 for integrity chec
 | `data/training_replicates/exp2_seed9/team_3_ctde-comm.npz` | 289,321 | `56ec5b7380833e4bb19335837da15fdaace6c55e93a1eae647b17934a8796339` |
 | `data/training_replicates/exp2_seed9/team_3_ctde-comm.pt` | 313,778 | `6f9355bd19f43e84b5d18519ebc175e26048d00eb5cbb67f0b5a9ed13bcc1760` |
 
-**Campaign checkpoints behind the arm tables.** The three configuration-ablation sets of [§ 8.13](08_results.md#ablations), and the v3 and single-key sets of [§ 8.14](08_results.md#which-remedy), versioned for the same reason as the round-robin blocks -- the scratch they were trained into is git-ignored -- so an arm can be replayed without retraining it: twenty sets each for `no_dr`, `v3`, `spawn_cycle` and `symmetric` (seeds 1-10 of both experiments) and six for each capacity arm (seeds 1-3). `MANIFEST.json` beside them records each arm's overrides and the study it is paired with, the hidden width and actor parameter count read out of each file's own weights, the arm's seed coverage, and a SHA-256 per file; no checkpoint format here stores capacity or configuration metadata, and the replay guard checks the manifest instead (A-56).
+**Campaign checkpoints behind the arm tables.** The three configuration-ablation sets of [§ 8.13](08_results.md#ablations), and the v3 and single-key sets of [§ 8.14](08_results.md#which-remedy), versioned for the same reason as the round-robin blocks -- the scratch they were trained into is git-ignored -- so an arm can be replayed without retraining it: twenty sets each for `no_dr`, `v3`, `spawn_cycle` and `symmetric` (seeds 1-10 of both experiments) and six for each capacity arm (seeds 1-3), plus ten sets each (seeds 1-10 of the single `exp3` tree) for the QMIX / VDN / CTDE arms `qmix_matched` and `qmix_width128` of [§ 8.16](08_results.md#qmix-benchmark). `MANIFEST.json` beside them records each arm's overrides and the study it is paired with, the hidden width and actor parameter count read out of each file's own weights, the arm's seed coverage, and a SHA-256 per file; no checkpoint format here stores capacity or configuration metadata, and the replay guard checks the manifest instead (A-56).
 
 | Path | Bytes | SHA-256 |
 |---|---:|---|
-| `data/campaign_replicates/MANIFEST.json` | 139,112 | `8298197e99f0c5b24a81059f771810119f4502be6d83beae9cd508fd72daccff` |
+| `data/campaign_replicates/MANIFEST.json` | 167,632 | `0cb337fc8554b3a845b01bd1a489fb4cb31be5c0726e4d5b05c35c2f66727b0a` |
 | `data/campaign_replicates/narrow_64/exp1_seed1/team_1_dte.npz` | 38,042 | `4c43345e94c8b36b096d34820d6633b7fa5146970608776d50d0e77e6fea7cdb` |
 | `data/campaign_replicates/narrow_64/exp1_seed1/team_1_dte.pt` | 42,082 | `7ad507f6be709f8d6e1b68b5fc3fe08d24fe152d0b88f14f4365b30e1716d92e` |
 | `data/campaign_replicates/narrow_64/exp1_seed1/team_2_ctde.npz` | 82,014 | `9425241a04115c10265473e7805d2603b7713855af534880113ad5373bead76a` |
@@ -1289,6 +1308,66 @@ Every versioned experiment artefact (818 files), with SHA-256 for integrity chec
 | `data/campaign_replicates/no_dr/exp2_seed9/team_2_ctde-cac.pt` | 304,400 | `712fd1f2de85ad2022b2252fb7ae78aa6158986eb2867ef7fda7269c95d78ebd` |
 | `data/campaign_replicates/no_dr/exp2_seed9/team_3_ctde-comm.npz` | 288,101 | `23566471d681f2600877b112e663de94f2b3ffca0784f9fd83bf2614bd6ed447` |
 | `data/campaign_replicates/no_dr/exp2_seed9/team_3_ctde-comm.pt` | 313,778 | `0bd4cc857e4cd1ceb5105fafb61f973dd0baf812226d45803a3cee83abec8967` |
+| `data/campaign_replicates/qmix_matched/exp3_seed1/team_1_vdn.npz` | 281,466 | `cee2b6821153ce6f4cc8e5d0f042f4b9576f9306bfb81c36b5982bd4be27c59a` |
+| `data/campaign_replicates/qmix_matched/exp3_seed1/team_2_ctde.npz` | 280,384 | `9772f24350f7d60ea155c79191db0adc447b3cb41f55f98411a30f566f17d18c` |
+| `data/campaign_replicates/qmix_matched/exp3_seed1/team_3_qmix.npz` | 284,019 | `d42193e8e77995e46be26179e3aed7c752f0c2ea0023091d01886219889fec9d` |
+| `data/campaign_replicates/qmix_matched/exp3_seed10/team_1_vdn.npz` | 281,000 | `9c6c428dc494656e63970491bd8868380b4e22f2bf9d4cb58a16b00f744207de` |
+| `data/campaign_replicates/qmix_matched/exp3_seed10/team_2_ctde.npz` | 280,186 | `7c68ae38421ff20541d908c6646bb86d1bf7b36da39d2be6db2d54477044d52b` |
+| `data/campaign_replicates/qmix_matched/exp3_seed10/team_3_qmix.npz` | 283,367 | `9a025c1b4b88e41ba31afb778ac95627476927d330575fd59467faee92609f31` |
+| `data/campaign_replicates/qmix_matched/exp3_seed2/team_1_ctde.npz` | 280,039 | `f77e8ec3ce3be8f08cfd5f4ffa90ae94584f1719e12cce3539fe5249bfb7e61f` |
+| `data/campaign_replicates/qmix_matched/exp3_seed2/team_2_qmix.npz` | 283,768 | `80a3908523aa87d0d74fcad6a01a698d312fb2acd0178ff9cac4b2cffc96cf0d` |
+| `data/campaign_replicates/qmix_matched/exp3_seed2/team_3_vdn.npz` | 280,669 | `6ce08a0f84411747609a7e4a5494e4ac84aad8312659fec628a3f273666568aa` |
+| `data/campaign_replicates/qmix_matched/exp3_seed3/team_1_qmix.npz` | 283,901 | `b95d68287b929ebd093cb335f35781e063e833bc5802a31242b9507a50dc8322` |
+| `data/campaign_replicates/qmix_matched/exp3_seed3/team_2_vdn.npz` | 281,733 | `081163bbb25d9adfa86e70acfe9962538b92b525ea3ed192146dca1b2789bba5` |
+| `data/campaign_replicates/qmix_matched/exp3_seed3/team_3_ctde.npz` | 280,215 | `e5caaa1a23fac7b712456e9e59f82f81ecade21839a97a6c2e211a8d3bea4f27` |
+| `data/campaign_replicates/qmix_matched/exp3_seed4/team_1_vdn.npz` | 281,130 | `e9193c90f0e91d7fa84263ac59835cdb7b4775f4e445977c510aaae60508f5df` |
+| `data/campaign_replicates/qmix_matched/exp3_seed4/team_2_ctde.npz` | 280,195 | `9cdf195f747265b6532659de9186f17d13efe2df3ffb2fb491877dfe751ee217` |
+| `data/campaign_replicates/qmix_matched/exp3_seed4/team_3_qmix.npz` | 283,585 | `ed57ac3d1c29858df128b1f1cedb5afe86e837f6a9ded57c4ccf24e6805e9a6c` |
+| `data/campaign_replicates/qmix_matched/exp3_seed5/team_1_ctde.npz` | 280,165 | `5c373033010eb64abe4b01cd393230246961bb0bf78d6ee8eb815cd67d989676` |
+| `data/campaign_replicates/qmix_matched/exp3_seed5/team_2_qmix.npz` | 283,758 | `c0b6242a0148451ae7fa2866afb85a6d3c68417a00a091f69d94583a9cfbd7a3` |
+| `data/campaign_replicates/qmix_matched/exp3_seed5/team_3_vdn.npz` | 281,900 | `3c7a84811cb033084e257c16d4fed3776153008ec693848bd4f1c23ea55fcc40` |
+| `data/campaign_replicates/qmix_matched/exp3_seed6/team_1_qmix.npz` | 283,713 | `3357ae69ea4f2aa3395be7a41f441598c681af9ed9ce110ad4c5de7577441345` |
+| `data/campaign_replicates/qmix_matched/exp3_seed6/team_2_vdn.npz` | 281,201 | `214dca3cbeacc2f76bfb4460981d873303b981680df1e1642de59fa428604b55` |
+| `data/campaign_replicates/qmix_matched/exp3_seed6/team_3_ctde.npz` | 280,174 | `43ba07bd233a6bc582bc0c65ba77eadcb04f3761eba5ba6166c129a98a57bd70` |
+| `data/campaign_replicates/qmix_matched/exp3_seed7/team_1_vdn.npz` | 281,562 | `8e14ad82627a82b4656f199ea7e4200da3b9ec189d719efde3b74bfcfa9c52a7` |
+| `data/campaign_replicates/qmix_matched/exp3_seed7/team_2_ctde.npz` | 280,239 | `fa51416652ea41a1aeffc06dc26a76d8e8c246a1ce8eee05cfc60ca6adfccba0` |
+| `data/campaign_replicates/qmix_matched/exp3_seed7/team_3_qmix.npz` | 283,601 | `de0f732ee00c812b8ab5672dd0f20ef354c372131e23a4a27759d05777aa47f0` |
+| `data/campaign_replicates/qmix_matched/exp3_seed8/team_1_ctde.npz` | 280,233 | `655e0b67cd0362de7ef918a1c06c6b840c7e19e4a47df338091ee736711d2d3c` |
+| `data/campaign_replicates/qmix_matched/exp3_seed8/team_2_qmix.npz` | 283,816 | `7249f1732d51caa8d5f4e3a9e578140b1e9530eb70d0c4d2c092c990162908bd` |
+| `data/campaign_replicates/qmix_matched/exp3_seed8/team_3_vdn.npz` | 281,244 | `0d420ee2c295200ae9efdd8c45eab6d695fe3d18d5f5d33c7478e3d4e3e11d96` |
+| `data/campaign_replicates/qmix_matched/exp3_seed9/team_1_qmix.npz` | 283,608 | `c0029b24c92f23a07c2b2630708581e7e299b34edfa3405e9b181d81e81195ff` |
+| `data/campaign_replicates/qmix_matched/exp3_seed9/team_2_vdn.npz` | 281,548 | `de2a524186ea2769f732fb3a36cf3ccbf168fad6df877f1042f5c12c09ed5590` |
+| `data/campaign_replicates/qmix_matched/exp3_seed9/team_3_ctde.npz` | 280,085 | `1eeb38f33905500fb30a03c800c480b1da6f4a1a4765951f163424513cbf7db0` |
+| `data/campaign_replicates/qmix_width128/exp3_seed1/team_1_vdn.npz` | 71,922 | `37b09f7686035a39122d775d1354e92fd3bc47dc683ffdd60f3655b5a959bd0b` |
+| `data/campaign_replicates/qmix_width128/exp3_seed1/team_2_ctde.npz` | 280,200 | `ef01aa0ce485ee2d6c72555b77c51872313fd720b2c239b3dee2a3134473c220` |
+| `data/campaign_replicates/qmix_width128/exp3_seed1/team_3_qmix.npz` | 171,121 | `467cbbe3066bbd624f503a752459ddd842267f1c161e1ae32d0a5bccdcef0fd0` |
+| `data/campaign_replicates/qmix_width128/exp3_seed10/team_1_vdn.npz` | 72,112 | `de32e41c35a3e95228dc62566c758088702f4d2d19daae2ee2d86f6b91828ebc` |
+| `data/campaign_replicates/qmix_width128/exp3_seed10/team_2_ctde.npz` | 280,154 | `4a78272594f68de07315aba81c2a169819172874fc9a5fe39e6cc0486df5aba5` |
+| `data/campaign_replicates/qmix_width128/exp3_seed10/team_3_qmix.npz` | 171,079 | `df60f55ac727fb530d3c3070d85c673b2722c846fe4cbd5c550be65a6fba2eb3` |
+| `data/campaign_replicates/qmix_width128/exp3_seed2/team_1_ctde.npz` | 280,209 | `bcb2313171cde31d6ea0a76402c130479be7f4608d8f8cb8a277bfeaa97bd403` |
+| `data/campaign_replicates/qmix_width128/exp3_seed2/team_2_qmix.npz` | 171,175 | `8ac8d463fe3af02dd89312df8cd8ce91dab697c97b123343e70f86804694c4af` |
+| `data/campaign_replicates/qmix_width128/exp3_seed2/team_3_vdn.npz` | 72,052 | `a55ef28ffc97dd6912e502057819430cdda4eb96aac8a917a83e3d4a9c24ffea` |
+| `data/campaign_replicates/qmix_width128/exp3_seed3/team_1_qmix.npz` | 171,202 | `a84ada4b9e6f84de254c12b0ee3d4a60c5add0d7ab8b62a154483b66258a5613` |
+| `data/campaign_replicates/qmix_width128/exp3_seed3/team_2_vdn.npz` | 72,028 | `aaf6867258675a213f764a90d992815a27c0340197bebd7a1023f53825d5aaf6` |
+| `data/campaign_replicates/qmix_width128/exp3_seed3/team_3_ctde.npz` | 280,076 | `fe69efad21919cc08d472e673124c3918127e3c43a31fd6454b74244f528caf0` |
+| `data/campaign_replicates/qmix_width128/exp3_seed4/team_1_vdn.npz` | 71,966 | `46a8de67e9a7f1c1db94efe86e9dc77f1383f6609474a6f960e084e4a520e3dc` |
+| `data/campaign_replicates/qmix_width128/exp3_seed4/team_2_ctde.npz` | 280,196 | `71ab1b26e5c7751ea1384d81846d25c0b1076c059e274348fa070397bb64e148` |
+| `data/campaign_replicates/qmix_width128/exp3_seed4/team_3_qmix.npz` | 171,162 | `bb0be437241d613efdb3669268479206ca0b63be58d894aa8e7766c639c693d1` |
+| `data/campaign_replicates/qmix_width128/exp3_seed5/team_1_ctde.npz` | 280,215 | `f04755dbda400cfb3875300a2599d51b00158f9e6db92a60dd5d573da2ae14ba` |
+| `data/campaign_replicates/qmix_width128/exp3_seed5/team_2_qmix.npz` | 171,320 | `2f393bd101061e0a396417be63c6ea3e54ca0b3dd739ce692cd3eb88e96acb63` |
+| `data/campaign_replicates/qmix_width128/exp3_seed5/team_3_vdn.npz` | 72,028 | `57021f80e896ea6049af12661e7e4b0ec7b42a2ab654c6395b4c5f8f062c4d11` |
+| `data/campaign_replicates/qmix_width128/exp3_seed6/team_1_qmix.npz` | 171,221 | `4241c83712d69f70b358760dfe6b7331005fcd7f332ad0348d88ba50f9605f21` |
+| `data/campaign_replicates/qmix_width128/exp3_seed6/team_2_vdn.npz` | 71,941 | `202bac97a05336a062f35a606b3f797f39734183de9be38a760b29942bbdd114` |
+| `data/campaign_replicates/qmix_width128/exp3_seed6/team_3_ctde.npz` | 280,122 | `eee16793f0f297fb29bf333247b35ea71fcbf3fdca2f962ae48bc31bbd512766` |
+| `data/campaign_replicates/qmix_width128/exp3_seed7/team_1_vdn.npz` | 72,037 | `d758135d3848160f4fe22acdac70a6611d8563778c369f71442c1a1941ca8338` |
+| `data/campaign_replicates/qmix_width128/exp3_seed7/team_2_ctde.npz` | 280,034 | `1610678ef0c51ca1a866ecc002599faf30b79b334ad041022bb224f37c602b6d` |
+| `data/campaign_replicates/qmix_width128/exp3_seed7/team_3_qmix.npz` | 171,141 | `7852e12384e33d31596352213bbac243e1c468594b5a58133d93e6c66bb1c78a` |
+| `data/campaign_replicates/qmix_width128/exp3_seed8/team_1_ctde.npz` | 280,305 | `9e928f536f3f9a4f9074636bf11498592ae590592e40a6d97962b23fa9d93317` |
+| `data/campaign_replicates/qmix_width128/exp3_seed8/team_2_qmix.npz` | 171,350 | `17a7d834326fe05d7ec8c61564c3cab7605733ff3cd48d0f6e0d0aaa0336ca01` |
+| `data/campaign_replicates/qmix_width128/exp3_seed8/team_3_vdn.npz` | 71,891 | `56559656a2f5fe29813c28e0a13d459dc35747677a9dec0139fd0ee13c89e32d` |
+| `data/campaign_replicates/qmix_width128/exp3_seed9/team_1_qmix.npz` | 171,146 | `59d30cfe9df9881a499282d3f9b19899b1de08c881c6d37f9769f61b71b2db1f` |
+| `data/campaign_replicates/qmix_width128/exp3_seed9/team_2_vdn.npz` | 71,997 | `3f564e151b1fe76f82329f613fa266add2b86e3add9df650c49102811a155875` |
+| `data/campaign_replicates/qmix_width128/exp3_seed9/team_3_ctde.npz` | 280,154 | `a7c10932a4bdaa23efb016c099062b0fd7bdb4908bdd6d631f9d6c9facedb77b` |
 | `data/campaign_replicates/spawn_cycle/exp1_seed1/team_1_dte.npz` | 133,846 | `1ccb658477bbd07873ea7e8317708b65ad895dc4d6becb6d8155195a3cbef1af` |
 | `data/campaign_replicates/spawn_cycle/exp1_seed1/team_2_ctde.npz` | 280,366 | `f1e36d8e0a8b88f852b614f3f3fa2b0ca9fb0cc01b7383311d7205c9f70fc89a` |
 | `data/campaign_replicates/spawn_cycle/exp1_seed1/team_3_cte.npz` | 297,920 | `0c7079a0ee3e0ea2d8ad5ddef7cffc18f8f8adc81889ea6b828ade56eedc459d` |
@@ -1528,7 +1607,7 @@ Every versioned experiment artefact (818 files), with SHA-256 for integrity chec
 | `results/ablation_wide_256/analysis.json` | 3,476 | `a760c1e3b92c53ac0a09158fafd4a27527f76e7e9a5bf1e9f94c71bff66028c0` |
 | `results/ablation_wide_256/per_seed_metrics.csv` | 1,723 | `26c751cf5cd3a70aec4fe0e79ad6eb369a1de3ad18465ef4f16c7d18f9429e80` |
 | `results/study_3m/analysis.json` | 4,193 | `ea0cab2021656a313b355b70226aae4ddedd150c9623cd5ab8bd326a82194f38` |
-| `results/study_3m/budget_analysis.json` | 6,775 | `5eca38fea20e1e45de18fc120be857f118eca1e8f835d7c2f7d244ff0116e317` |
+| `results/study_3m/budget_analysis.json` | 5,919 | `a38ba2994ea0dcf8a6b934ac2c09218300ae67d45b2e3742d8d078aea0e05244` |
 | `results/study_3m/per_seed_metrics.csv` | 5,315 | `ee6ac0ae4318e8ba0e5b6119cac6232f9b46d0263f60311d93615718db21bdb4` |
 | `results/study_v2/analysis.json` | 4,222 | `44242faee5785f288be1c4eb754ddd38eca0d41d4a00822a966638772425dec8` |
 | `results/study_v2/per_seed_metrics.csv` | 5,278 | `76e50a118474572b85fcaaab1d39751cdec7ff7c4aec39bad6e32754490618b3` |

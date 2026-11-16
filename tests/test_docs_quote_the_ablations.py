@@ -373,16 +373,15 @@ def test_the_budget_tables_are_the_pair_study_record() -> None:
     assert "| **CTDE 0.429 > DTE 0.365 > CTE 0.159** |" in text
     assert "| **Comm 0.395 > CAC 0.290 > VD 0.277** |" in text
 
+    # A-60: the intermediate curve points of these runs measured untrained networks, so the record keeps only each
+    # arm's final point (the 150-match evaluation, which equals the paired table's endpoint) and no drift, and the
+    # chapter no longer prints a drift table.
     curves = record["held_out_curves"]
     for key, row in curves.items():
-        experiment, paradigm = key.split("|")
-        sequence = " → ".join(f"{row['3m'][fraction]:.3f}"
-                                   for fraction in ("0.25", "0.5", "0.75", "1.0"))
-        # The chapter prints negatives with a real minus sign, so the comparison has to as well.
-        drifts = " | ".join(f"{row['drift'][side]:+.3f}".replace("-", "−") for side in ("500k", "3m"))
-        claim = f"| {experiment} | {paradigm} | {sequence} | {drifts} |"
-
-        assert claim in DOC.read_text(encoding="utf-8"), claim
+        assert list(row["500k"]) == ["1.0"] and list(row["3m"]) == ["1.0"], (key, row)
+        assert row["drift"] == {"500k": None, "3m": None}, key
+        assert row["3m"]["1.0"] == pytest.approx(paired[key]["held_out_3m"], abs=5e-4), key
+        assert row["500k"]["1.0"] == pytest.approx(paired[key]["held_out_500k"], abs=5e-4), key
 
     assert record["controls"]["budgets"]["3m"]["target_steps"] == [3_000_000]
     assert record["controls"]["budgets"]["500k"]["target_steps"] == [500_000]

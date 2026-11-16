@@ -1,0 +1,107 @@
+{
+  "exp3": {
+    "per_paradigm": {
+      "CTDE": {
+        "seeds": 10,
+        "pooled_win_rate": 0.498,
+        "wilson_95_ci_pooled": [
+          0.4727,
+          0.5233
+        ],
+        "per_seed_win_rates": [
+          0.36,
+          0.1,
+          0.52,
+          0.6933,
+          0.6667,
+          0.64,
+          0.7133,
+          0.8067,
+          0.0,
+          0.48
+        ],
+        "mean_survival": 31.596,
+        "eliminations_per_match": 3.113,
+        "shots_per_match": 98.915,
+        "shot_accuracy": 0.1394
+      },
+      "QMIX": {
+        "seeds": 10,
+        "pooled_win_rate": 0.2333,
+        "wilson_95_ci_pooled": [
+          0.2126,
+          0.2554
+        ],
+        "per_seed_win_rates": [
+          0.1867,
+          0.4867,
+          0.2533,
+          0.2333,
+          0.2067,
+          0.0467,
+          0.16,
+          0.0333,
+          0.5467,
+          0.18
+        ],
+        "mean_survival": 38.723,
+        "eliminations_per_match": 0.89,
+        "shots_per_match": 38.817,
+        "shot_accuracy": 0.0358
+      },
+      "VDN": {
+        "seeds": 10,
+        "pooled_win_rate": 0.2133,
+        "wilson_95_ci_pooled": [
+          0.1933,
+          0.2348
+        ],
+        "per_seed_win_rates": [
+          0.4467,
+          0.2067,
+          0.2133,
+          0.0467,
+          0.06,
+          0.3133,
+          0.0933,
+          0.1533,
+          0.4267,
+          0.1733
+        ],
+        "mean_survival": 32.373,
+        "eliminations_per_match": 1.199,
+        "shots_per_match": 53.238,
+        "shot_accuracy": 0.0291
+      }
+    },
+    "pairwise": {
+      "CTDE vs QMIX": {
+        "wins": [
+          747,
+          1500,
+          350,
+          1500
+        ],
+        "fisher_two_sided_p": 0.0
+      },
+      "CTDE vs VDN": {
+        "wins": [
+          747,
+          1500,
+          320,
+          1500
+        ],
+        "fisher_two_sided_p": 0.0
+      },
+      "QMIX vs VDN": {
+        "wins": [
+          350,
+          1500,
+          320,
+          1500
+        ],
+        "fisher_two_sided_p": 0.203606
+      }
+    }
+  }
+}

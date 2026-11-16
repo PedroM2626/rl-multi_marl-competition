@@ -77,9 +77,9 @@ Every finding below was open at some point; the status column is the current sta
 | [A-55](#the-campaign-manifest-counted-no-parameters-in-a-converted-archive) | LOW · FIXED | `data/campaign_replicates/MANIFEST.json` recorded `actor_parameters: 0` for every `.npz`, because the count read only Torch's `numel()`; NumPy arrays are now counted by `.size` and the manifest re-derived |
 | [A-56](#a-campaign-replay-checked-only-the-width) | MED · FIXED | The replay guard compared one hidden width, so a set trained under other network-shaping keys (v3) could not be replayed correctly and the harness would have run under spawn cycling if a reader exported the training profile; every recorded override is now checked and spawn cycling is refused |
 | [A-57](#report_study-crashed-on-missing-training-metrics-in-versioned-evaluations) | LOW · FIXED | Versioned evaluations lack training-time metrics, leaving empty string cells that caused `report_study.read_metrics` to raise `ValueError`; empty fields now parse as `nan` |
-| [A-58](#the-league-campaign-trained-nothing-and-its-write-up-said-it-did) | MED · FIXED | `train_league.py` rebuilt every controller from random weights for each block and never loaded or saved a policy, yet § 8.17 reported Elo stratification, a Nash equilibrium and anchor-driven stability; § 8.16 read a 4,000-step, three-seed, unrotated-slot run as a method comparison, and four rows of § 8.17's table disagreed with `leaderboard.json`. The write-up now states what the runs are (a mechanism check and a smoke test); training a league and a real QMIX/VDN comparison are open items 18 and 19 |
+| [A-58](#the-league-campaign-trained-nothing-and-its-write-up-said-it-did) | MED · FIXED | `train_league.py` rebuilt every controller from random weights for each block and never loaded or saved a policy, yet § 8.17 reported Elo stratification, a Nash equilibrium and anchor-driven stability; § 8.16 read a 4,000-step, three-seed, unrotated-slot run as a method comparison, and four rows of § 8.17's table disagreed with `leaderboard.json`. The write-up now states what the runs are (a mechanism check and a smoke test); training a league is open item 18, and the real QMIX/VDN comparison (item 19) has since been run |
 | [A-59](#qmix-and-vdn-checkpoints-could-be-saved-but-not-loaded) | MED · FIXED | `QMixTeamController.load` restored `epsilon` and the step counter and nothing else, so a loaded QMIX/VDN controller kept fresh random weights; the lifecycle test checked only the two metadata fields |
-| [A-60](#the-intermediate-learning-curve-points-measured-untrained-networks) | HIGH · FIXED | The study's intermediate learning-curve points were played at `replicate_seed + 5000`, a different paradigm rotation, found none of the run's checkpoints and measured three untrained networks; the 25/50/75 % curves of the PyTorch study, the 3 M drift table and the conclusions drawn from them are withdrawn. Final evaluations were never affected |
+| [A-60](#the-intermediate-learning-curve-points-measured-untrained-networks) | HIGH · FIXED | The study's intermediate learning-curve points were played at `replicate_seed + 5000`, a different paradigm rotation, found none of the run's checkpoints and measured three untrained networks; the 25/50/75 % curves of the PyTorch study, the 3 M drift table and the conclusions drawn from them are withdrawn. Final evaluations were never affected; the JAX study's curves were re-measured |
 
 ---
 
@@ -1436,10 +1436,11 @@ headline pool, and that is now a stated limit rather than an open task.
     block and loaded into the next, main agents that keep learning across generations, main exploiters trained against
     the current leader, anchors that really are frozen, and a budget at the study's scale. Until then
     [§ 8.17](08_results.md#league-benchmark) reports a mechanics check and no league outcome.
-19. **Open:** compare QMIX and VDN with CTDE under the study's protocol. [§ 8.16](08_results.md#qmix-benchmark) is a
-    smoke test: 3 seeds, 4,000 steps, slots not rotated, widths 64 against 128, and a QMIX loss that does not mask
-    dead agents where VDN's does. The comparison needs 500,000 steps, ten seeds, the `seed % 3` rotation, matched
-    parameters and the same dead-agent treatment in both mixers (`qmix_mixer_forward` takes no mask).
+19. **Done:** QMIX and VDN against CTDE under the study's protocol -- 500,000 steps, ten seeds, the `seed % 3`
+    rotation, parameters matched to 74,506 (and a second arm at width 128), the same dead-agent masking in both mixers
+    ([§ 8.16](08_results.md#qmix-benchmark), `bash scripts/run_item19_campaign.sh`). CTDE leads; the lead clears
+    Bonferroni at width 128 and not at matched parameters; QMIX and VDN do not separate. What stays open is a tuned
+    QMIX/VDN: their hyperparameters were fixed, not tuned, and the match end is treated as terminal.
 
 ## Per-agent policy dispatch was the training bottleneck
 
@@ -1590,10 +1591,15 @@ What is and is not implicated:
 * **The flip lives in the training update, not the inference forward.** Across every stress run the
   trajectories stayed identical (boundaries, winners, rewards), which pins the divergence to the
   update's execution; evaluation/replay campaigns do not run PPO updates and were never observed to drift.
-* **No published number is affected.** Every table in chapter 8 was produced by the PyTorch runtime or by
-  replaying committed checkpoints; the byte-identity campaigns the documentation cites (the optimiser-trace
-  re-training's 60/60 hash match) pre-date the port. The finding constrains what a *future* concurrent JAX
-  campaign may promise: statistical equivalence, not byte-identity.
+* **No published number is affected.** Every table in chapter 8 was produced by the PyTorch runtime, by
+  replaying committed checkpoints, or by a single JAX campaign that is reported as what it is; the byte-identity
+  campaigns the documentation cites (the optimiser-trace re-training's 60/60 hash match) pre-date the port. The
+  finding constrains what a *concurrent* JAX campaign may promise: statistical equivalence, not byte-identity.
+* **Measured at scale in the item-19 campaign.** Retraining the twenty replicates of the JAX study four at a time
+  ([§ 8.1](08_results.md#learning-curves)) reproduced 12 of them bit for bit (equal match counts, equal training
+  and held-out win rates) and diverged in the other 8, whose final win rates then differ by up to 0.30. Solo runs
+  were not repeated, so this does not test the "solo runs are byte-stable" bullet above; the campaign's own QMIX/VDN
+  arms were trained the same way and carry the same limit.
 
 Accepted rather than fixed: the flag that would force single-threaded XLA execution is rejected by this
 jaxlib (recorded in [§ 9.5](09_reproducibility.md#runtime-jax-rust-sample)), and the mechanism is not
@@ -1846,7 +1852,7 @@ when training stops, one of three seeds reverses the order, the teams sit in fix
 wins 48.8 % of matches (A-32) with CTDE in that slot, widths are 64 against 128, and the VDN loss masks dead agents
 where the QMIX loss does not.
 
-Fixed in the write-up first (the QMIX loss was changed afterwards, A-59 and item 19): § 8.16 and § 8.17 now say what the runs are and list what they cannot support;
+Fixed in the write-up first (the QMIX loss was changed afterwards and the full comparison run: A-59, item 19, § 8.16): § 8.16 and § 8.17 now say what the runs are and list what they cannot support;
 `docs/06` § 6.10 describes the league roles as design intent and states that no league has been trained; `docs/03` no
 longer says the environment implements the PettingZoo standard (it follows the API without importing the package); the
 README and the docs index list both as mechanism checks. The campaign's results stay committed as the record of what
@@ -1912,3 +1918,11 @@ cannot be re-derived -- its runtime is gone and each intermediate checkpoint was
 
 The warning was printed in every log and never read; a curve whose three intermediate points are the same number is a
 control the analysis could have applied.
+
+*Re-measurement.* The JAX study's twenty replicates were retrained with the fixed instrument as part of item 19
+(`results/study_jax_curves/`, [§ 8.1](08_results.md#learning-curves)): the logs carry no warning, the intermediate
+points differ from one another, and no arm's 25-to-100 % change separates from the seed spread (CTDE-Comm +0.173,
+p = 0.068, the largest). The same campaign showed what the re-run could not promise: 12 of the 20 replicates were
+bit-identical to the committed ones and 8 diverged in training (A-47). Experiment 2's runs live under `ctde_arena/`, so
+`scripts/plot_study.py` now takes `--runs-dir` more than once; its first figure of this campaign drew experiment 1
+alone, because the campaign script named only the root tree.

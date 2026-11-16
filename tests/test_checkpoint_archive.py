@@ -34,9 +34,16 @@ ARCHIVE_PREFIXES = (
 )
 
 
-def tracked(prefix: str, suffix: str) -> list[str]:
+# The QMIX / VDN / CTDE arms of docs/08 § 8.16 were trained on the JAX runtime and never existed as `.pt`; they are
+# checked by their own test below rather than by the PyTorch-archive invariants of this file.
+JAX_NATIVE_ARMS = ("data/campaign_replicates/qmix_matched/", "data/campaign_replicates/qmix_width128/")
+
+
+def tracked(prefix: str, suffix: str, include_jax_native: bool = False) -> list[str]:
     listing = subprocess.run(["git", "ls-files", "--", f"{prefix}*{suffix}"], cwd=ROOT,
                              capture_output=True, text=True, check=True).stdout.split()
+    if not include_jax_native:
+        listing = [name for name in listing if not name.startswith(JAX_NATIVE_ARMS)]
     return sorted(listing)
 
 
@@ -107,3 +114,30 @@ def test_the_capacity_guard_reads_the_width_without_pytorch(tmp_path: Path) -> N
                 width, parameters = module.actor_shape(path)
                 assert width == (shape["hidden_dim"] if matched else declared), (arm, name, file)
                 assert parameters == shape["actor_parameters"] > 0, (arm, name, file)
+
+
+def test_the_qmix_arms_hold_loadable_float32_teams() -> None:
+    """Thirty files per arm: ten seeds, three teams. A team is a PPO policy or a QMIX / VDN online network."""
+    import json
+
+    for arm in JAX_NATIVE_ARMS:
+        files = tracked(arm, ".npz", include_jax_native=True)
+        assert len(files) == 30, (arm, len(files))
+        paradigms: dict[str, int] = defaultdict(int)
+        for name in files:
+            with np.load(ROOT / name) as stored:
+                metadata = json.loads(str(stored["__metadata__"].item()))
+                paradigm = metadata["paradigm"]
+                paradigms[paradigm] += 1
+                tensors = [key for key in stored.files if "::" in key]
+                assert tensors, f"{name}: no parameter arrays"
+                if paradigm in ("QMIX", "VDN"):
+                    assert metadata["mixer_type"] == paradigm.lower(), name
+                    assert all(key.startswith("online::") for key in tensors), (name, tensors)
+                    assert {"online::agent::fc1::kernel", "online::agent::out::kernel"} <= set(tensors), name
+                else:
+                    assert paradigm == "CTDE", (name, paradigm)
+                    assert all(key.startswith(("actor::", "critic::")) for key in tensors), (name, tensors)
+                for key in tensors:
+                    assert stored[key].dtype == np.float32, (name, key, stored[key].dtype)
+        assert dict(paradigms) == {"QMIX": 10, "VDN": 10, "CTDE": 10}, (arm, dict(paradigms))

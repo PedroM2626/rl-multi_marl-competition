@@ -457,6 +457,42 @@ now multiples of 3, `main` refuses any that is not, and a summary records
 `curve_evaluated_at_training_rotation` -- and `scripts/plot_study.py` and `scripts/analyse_budget.py` keep only the
 final point of any run that does not.
 
+For the **JAX study** the curves were re-measured. `bash scripts/run_item19_campaign.sh` retrained all twenty
+replicates (ten seeds, both experiments, 500,000 steps, the study's settings) with the fixed instrument
+(`results/study_jax_curves/`; the figure is `learning_curves.png` there, and the logs carry no "No checkpoint"
+warning). Mean held-out greedy win rate over ten replicates, at a quarter, a half and three quarters of the budget
+(60 matches each) and at the end (the 150-match final evaluation); the last columns test the change from 25 % to 100 %
+across the ten seeds:
+
+| Experiment | Arm | 25 % | 50 % | 75 % | 100 % | 100 % − 25 % | exact sign-flip p |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Experiment 1 | CTDE | 0.390 | 0.325 | 0.357 | 0.403 | +0.013 | 0.82 |
+| Experiment 1 | CTE | 0.247 | 0.282 | 0.285 | 0.219 | −0.028 | 0.54 |
+| Experiment 1 | DTE | 0.338 | 0.375 | 0.340 | 0.357 | +0.019 | 0.72 |
+| Experiment 2 | CTDE-CAC | 0.377 | 0.313 | 0.262 | 0.271 | −0.106 | 0.13 |
+| Experiment 2 | CTDE-Comm | 0.273 | 0.340 | 0.347 | 0.447 | +0.173 | 0.068 |
+| Experiment 2 | CTDE-VD | 0.335 | 0.307 | 0.370 | 0.255 | −0.080 | 0.13 |
+
+* **No arm shows a trend that the data can separate from the seed-to-seed spread**: each point's between-seed SD is
+  0.15 to 0.23, and no 25-to-100 % change has p below 0.05. The nearest to a signal is CTDE-Comm, +0.173 (p = 0.068, uncorrected for six arms), which is the
+  direction the project's hypothesis predicts and does not pass any threshold.
+* The three experiment-1 arms stay between 0.22 and 0.40 throughout: CTDE and DTE hover around the 1/3 an equal team
+  would get, CTE sits below it from the first point. The three experiment-2 arms start within 0.27 and 0.38 and end
+  between 0.25 and 0.45, so the ordering at the end of training (CTDE-Comm first) is not what they showed at 25 %.
+* These curves give no information about whether a longer budget would separate the arms; the 3 M arm of
+  [§ 8.13](#budget-3m) is the study's only budget comparison.
+* **Reproduction is statistical, not exact.** The twenty replicates repeat the seeds of the committed JAX study
+  (`results/study_jax/`) on today's code (what changed since is the curve evaluation of A-60, the QMIX/VDN
+  paradigms and tooling) and 12 of the 20 came back bit-identical in training and final evaluation (same match count, same win rates); the other eight (exp1 seeds 1, 3,
+  4, 9, 10 and exp2 seeds 3, 5, 8) diverged in training and finished with final win rates that differ by up to 0.30. Across all
+  sixty cells the mean absolute difference in final win rate is 0.045 (largest 0.300) and no headline mean moved by more
+  than 0.046 (CTE 0.265 → 0.219; CTDE 0.397 → 0.403; DTE 0.321 → 0.357; CTDE-CAC 0.234 → 0.271; CTDE-Comm 0.474 →
+  0.447; CTDE-VD 0.261 → 0.255). The divergence is what
+  [A-47](11_code_audit.md#the-jax-training-update-is-not-bit-deterministic-under-concurrent-load) predicts for
+  four concurrent training processes; this study did not isolate the mechanism, and it does not know whether the curve
+  evaluation (which now loads real checkpoints) is a second source. The tables of this chapter keep the committed
+  `results/study_jax/` numbers; the re-run's own final tables are in `results/study_jax_curves/report.md`.
+
 ### Component metrics moved far more than the ranking <a name="component-metrics-moved-far-more-than-the-ranking"></a>
 
 Comparing the study to the historical run is confounded by the control-law fix, and the scale of the confound
@@ -2157,52 +2193,111 @@ own co-adapted runs, and while all three have now been through the common-oppone
 through the random-pool instrument; or
 that any of it holds under a different setting of the keys [§ 8.13](#ablations) shows to matter.
 
-## 8.16 QMIX and VDN against CTDE: a smoke test, not a benchmark <a name="qmix-benchmark"></a>
+## 8.16 QMIX and VDN against CTDE under the study's protocol <a name="qmix-benchmark"></a>
 
-`scripts/train_qmix_study.py` trains three teams concurrently in the 3v3v3 arena: **Team 1 QMIX**
-(`controllers/qmix_controller.py`, monotonic hypernetwork mixer), **Team 2 VDN** (the same controller with an
-additive mixer) and **Team 3 CTDE** (the study's PPO controller). It ran at seeds 1-3 for **4,000 environment
-steps** each, with domain randomisation on in training, and each replicate was then evaluated over 15 greedy
-held-out matches (45 per paradigm, `results/study_qmix/`):
+[Open item 19](11_code_audit.md#open-work-suggested-measurements) asked for this comparison, and
+`bash scripts/run_item19_campaign.sh` ran it. A replicate is one 3v3v3 training run in which QMIX, VDN and CTDE each
+control one team (`PARADIGM_CYCLE=QMIX,VDN,CTDE`, experiment `exp3` of `scripts/run_study.py`). Everything the study's
+other arms use is shared: **500,000 environment steps**, **ten seeds**, domain randomisation on in training, the
+`seed % 3` rotation of paradigm over spawn slot, and a final evaluation of **150 greedy held-out matches** per replicate
+at `seed + 9000` (which keeps the run's rotation,
+[A-60](11_code_audit.md#the-intermediate-learning-curve-points-measured-untrained-networks)). The QMIX mixer masks dead
+agents exactly as VDN's does and as CTDE's loss does (`qmix_mixer_forward(..., mask)`, `tests/test_qmix_factorised.py`).
+Every checkpoint is versioned (`data/campaign_replicates/qmix_matched/` and `qmix_width128/`: 30 `.npz` each) and was
+loaded back from disk for its evaluation
+([A-59](11_code_audit.md#qmix-and-vdn-checkpoints-could-be-saved-but-not-loaded)).
 
-| Paradigm | Mean win rate | SD over 3 seeds | Mean eliminations / match |
+Two arms, run one after the other, differ in how capacity is set:
+
+| Arm | CTDE | QMIX | VDN |
 |---|---:|---:|---:|
-| CTDE (Team 3) | 0.600 | 0.377 | 3.24 |
-| VDN (Team 2) | 0.333 | 0.283 | 1.44 |
-| QMIX (Team 1) | 0.044 | 0.063 | 1.09 |
+| **`study_qmix_matched`**: every arm's trainable parameters matched to CTDE's 74,506 (`RL_PARAM_TARGET`) | width 128, 74,506 | width 212, 74,485 | width 264, 74,720 |
+| **`study_qmix_width128`**: every arm at the study's width | width 128, 74,506 | width 128, 44,329 | width 128, 18,824 |
 
-Per seed (`results/study_qmix/per_seed_metrics.csv`): seeds 1 and 2 give CTDE 0.867, VDN 0.133, QMIX 0.000; **seed 3
-reverses the order**, VDN 0.733, QMIX 0.133, CTDE 0.067.
+QMIX's count includes its 25,505-parameter mixing network; VDN has none. The mixer and CTDE's critic are training-time
+machinery, so the networks that *act* in the matched arm are 35,465 (CTDE's actor), 48,980 (QMIX at 212) and 74,720
+(VDN at 264) parameters. Matching total trainable parameters is a choice, not the only one.
 
-**What this run establishes.** The value-factorisation stack runs end to end inside the arena: the replay buffer,
-the Double-Q target with Polyak averaging, both mixers, and the three-team controller train, write nine checkpoints
-(Git LFS, `results/study_qmix/checkpoints/`) and evaluate. The unit tests of `tests/test_qmix.py` and
-`tests/test_qmix_controller.py` cover the pieces; this run covers their composition.
+**Held-out win rate, mean over ten replicates** (the between-seed SD, match-pooled intervals and secondary metrics are
+in each `report.md`; equal strength would give 1/3 to each paradigm):
 
-**What it cannot support — it is not a comparison of the three methods.** Each reason below is a fact about the
-protocol, not a conjecture:
+| Paradigm | Matched: mean | Between-seed SD | Best in | Width 128: mean | Between-seed SD | Best in |
+|---|---:|---:|---:|---:|---:|---:|
+| CTDE | **0.498** | 0.270 | 7 / 10 seeds | **0.609** | 0.212 | 8 / 10 |
+| QMIX | **0.233** | 0.166 | 2 / 10 | **0.172** | 0.126 | 0 / 10 |
+| VDN | **0.213** | 0.142 | 1 / 10 | **0.197** | 0.177 | 2 / 10 |
 
-1. **Budget.** 4,000 steps is 0.8 % of the study's 500,000. QMIX and VDN decay ε by 0.9995 per TD update and update
-   every second step once 32 transitions are stored, so at most about 2,000 updates happen and ε stays above about
-   0.37: the two factorised teams are still mostly acting at random when training stops.
-2. **Replication.** Three seeds and 15 matches per replicate. The between-seed SD (0.06-0.38) exceeds most of the
-   gaps, one of three seeds reverses the order, and the study's own power analysis puts a comparable effect at
-   [47 to 939 replicates](#power-analysis).
-3. **Slots are not rotated.** QMIX, VDN and CTDE sit in Teams 1, 2 and 3 at every seed, in the committed arena,
-   where the Team 3 spawn wins 48.8 % of matches against 22.4 % and 25.7 % for the other two
-   ([A-32](11_code_audit.md#the-arena-spawn-geometry-is-not-symmetric)). CTDE holds the best spawn throughout; the
-   study's protocol rotates the assignment by `seed % 3` for exactly this reason.
-4. **Capacity is not matched.** QMIX and VDN use a hidden width of 64, CTDE the study's 128
-   ([§ 10.1](10_threats_to_validity.md#unmatched-model-capacity)).
-5. **The two factorisations differ in more than the mixer.** The VDN loss masks agents that are dead
-   (`vdn_mixer_forward(..., masks)`); the QMIX loss calls `qmix_mixer_forward` with no mask, so dead agents'
-   Q-values still enter its mixing network.
+Seed-level tests, the independent unit: paired t on ten replicates, with the exact sign-flip p in brackets. The
+Bonferroni threshold over the three comparisons of an arm is alpha = 0.0167.
 
-Two explanations are natural — off-policy learners with ε-greedy exploration are slow early, and QMIX's
-hypernetworks have more to fit than VDN's sum — but nothing here tests either, and reasons 1 and 5 alone could
-produce the observed order. A benchmark would need the study's protocol: 500,000 steps, ten seeds, the slot
-rotation, matched widths and the same dead-agent treatment in both mixers. That has not been run
-([docs/11, open work](11_code_audit.md#open-work-suggested-measurements)).
+| Comparison | Matched: difference | p | Seeds favouring the first | Width 128: difference | p | Seeds favouring the first |
+|---|---:|---:|---:|---:|---:|---:|
+| CTDE − QMIX | +0.265 | 0.080 (0.084) | 8 / 10 | +0.437 | 0.001 (0.002) | 10 / 10 |
+| CTDE − VDN | +0.285 | 0.041 (0.045) | 7 / 10 | +0.413 | 0.006 (0.014) | 8 / 10 |
+| QMIX − VDN | +0.020 | 0.739 (0.732) | 7 / 10 | −0.025 | 0.755 (0.750) | 5 / 10 |
+
+Friedman over the ten replicates: matched chi² = 4.20, p = 0.122 (mean ranks CTDE 1.50, QMIX 2.10, VDN 2.40); width 128
+chi² = 9.80, p = 0.007 (1.20, 2.50, 2.30). The pooled-match Fisher tests in the reports call every CTDE gap
+significant; they treat the 1,500 matches of a paradigm as independent, which they are not, and are not used here.
+
+**What it supports.**
+
+* CTDE is ahead of both factorised methods in both arms, in direction and in most seeds. At **width 128** the lead
+  clears the Bonferroni threshold against both (CTDE − QMIX +0.437, 10 of 10 seeds; CTDE − VDN +0.413, 8 of 10).
+* At **matched parameters** the gaps are smaller (+0.265 and +0.285) and do **not** clear it: CTDE − QMIX p = 0.08,
+  CTDE − VDN p = 0.045 (nominal only), and the Friedman test does not reject. The study's power calculation for those
+  spreads asks for about 30 and 22 replicates, so ten neither confirm nor exclude them.
+* **QMIX and VDN are indistinguishable** in both arms (p = 0.74 and 0.76). The monotonic hypernetwork mixer bought
+  nothing measurable over a sum here; detecting a gap of the size seen would take on the order of 900 to 1,000
+  replicates.
+* Neither factorised method reaches 1/3 in either arm: they sit at 0.17 to 0.23. They also fire about half as often per
+  match (39 to 56 shots against 99 to 104 for CTDE) and eliminate 0.9 to 1.2 opponents against 3.1 to 3.9. This says
+  they lose, not why.
+* Matching capacity did not move any arm detectably: the paired change between the two arms is +0.111 for CTDE
+  (p = 0.45), −0.061 for QMIX (p = 0.47) and −0.017 for VDN (p = 0.86). A 44,329- or 18,824-parameter QMIX or VDN is not
+  measurably worse than a 74,485- or 74,720-parameter one at ten seeds.
+* The spread is large. CTDE's per-seed win rate runs from 0.000 to 0.807 in the matched arm and from 0.280 to 0.873 at
+  width 128, the same order as the study's other arms ([§ 8.14](#which-remedy)).
+
+**What it does not support.**
+
+* *A ranking of the methods.* It is a ranking of **these three implementations at these settings** in one arena.
+  QMIX's and VDN's hyperparameters (`FACTORISED_SETTINGS`: batch 32, learning rate 5e-4, an update every second step, a
+  100,000-transition buffer, epsilon 1.0 to 0.05 decaying 0.9995 per TD update, Double-Q targets, Polyak averaging) were
+  fixed before the run and **not tuned**, while CTDE's settings came out of this repository's earlier work on the same
+  arena. Tuning the factorised methods could close some or all of the gap, and nothing here measures how much.
+* *The cause.* Off-policy value learning against a non-stationary opposing pair, an exploration schedule that suits
+  this reward badly, the arena's sparse eliminations, and a mixer that cannot represent what the PPO critic does are all
+  natural explanations. None was tested.
+* *Two implementation limits that remain.* The factorised learners treat the end of a match as terminal where PPO
+  bootstraps through it, and the bootstrapped target uses the **current** step's alive mask (as VDN's loss always did).
+  Both are the same in the two factorised methods, so they do not explain a QMIX-versus-VDN difference, but they may
+  cost both something against CTDE.
+* *A comparison with the other experiments.* CTDE's win rate here (0.50 and 0.61) is its share against these two
+  opponents. The CTDE of the study's CTDE-CTE-DTE experiment (0.40) faced a different opponent set, so the numbers are
+  not comparable.
+* *Bit-reproducibility.* The replicates were trained four at a time, so a rerun lands at the same statistics, not
+  necessarily the same digits
+  ([A-47](11_code_audit.md#the-jax-training-update-is-not-bit-deterministic-under-concurrent-load), measured again in
+  [§ 8.1](#learning-curves)).
+
+The engine was frozen for the whole campaign: `git diff a19015a -- src scripts/run_experiment.py scripts/run_study.py
+ctde_arena/scripts/run_experiment.py` is empty at its end. `scripts/plot_study.py` and `scripts/run_item19_campaign.sh`
+were edited afterwards, for the figure of § 8.1 only.
+
+**Reproduce:** `bash scripts/run_item19_campaign.sh` (about 6.7 hours at four jobs: 158.8 min for the matched arm, 135.9
+for width 128 and 104.9 for the JAX curves of § 8.1), then `python scripts/report_study.py --results-dir
+results/study_qmix_matched`. The tables above are recomputed from
+`results/study_qmix_matched/per_seed_metrics.csv` and `results/study_qmix_width128/per_seed_metrics.csv`.
+
+### The earlier smoke test
+
+`scripts/train_qmix_study.py` (4,000 steps at three seeds, 15 matches each, `results/study_qmix/`) showed the stack running
+end to end and stays **a smoke test**: slots not rotated (the Team 3 spawn wins 48.8 % of matches in the committed arena,
+[A-32](11_code_audit.md#the-arena-spawn-geometry-is-not-symmetric)), a hidden width of 64 against CTDE's 128, a QMIX loss
+that did not yet mask dead agents, and an epsilon that had barely decayed (about 2,000 updates at 0.9995 leave it above
+0.37). Its win rates (CTDE 0.600, VDN 0.333, QMIX 0.044, with seed 3 reversing the order) are superseded by the campaign
+above and should not be quoted.
 
 ---
 
@@ -2245,8 +2340,8 @@ The final table (`leaderboard.json`; "Nash" is the fictitious-play weight over a
   record of their own. That is why their Elo, matches and wins are identical to the digit.
 * The Elo of a main agent is the rating of a from-scratch learner of that architecture after at most ten matches of
   online learning, against opponents that are likewise fresh. The ordering CTDE above QMIX above VDN is consistent
-  with [§ 8.16](#qmix-benchmark)'s smoke test and shares its limits: slots are not rotated, widths are not
-  matched, and the budget is a handful of matches.
+  with [§ 8.16](#qmix-benchmark) (CTDE ahead of QMIX and VDN under the full protocol) but is not evidence for it:
+  slots are not rotated, widths are not matched and the budget is a handful of matches.
 * The Nash weights (0.996 on `main_ctde`) come from a payoff matrix in which the generation-6 anchor and exploiter
   have no head-to-head entries and the earlier ones are untrained copies. They say nothing about whether any
   policy is exploitable, and nothing in this campaign is evidence that exploiters or anchors stabilise training

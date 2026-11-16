@@ -83,6 +83,19 @@ GROUPS = [
         ("results/study_qmix/", "results/league_campaign/"),
     ),
     (
+        "docs/11 item 19 and A-60",
+        "What `scripts/run_item19_campaign.sh` measured: QMIX, VDN and CTDE under the study's own protocol -- ten "
+        "seeds at 500,000 steps, 150 held-out greedy matches, the `seed % 3` slot rotation -- once with total "
+        "trainable parameters matched (`study_qmix_matched/`) and once with every arm at width 128 "
+        "(`study_qmix_width128/`), both with the QMIX loss masking dead agents ([§ 8.16](08_results.md#qmix-benchmark)); "
+        "and the JAX replication re-run with learning-curve points that play the run's own networks "
+        "(`study_jax_curves/`, [A-60](11_code_audit.md#the-intermediate-learning-curve-points-measured-untrained-networks)). "
+        "The training runs are git-ignored scratch under `data/runs_qmix_*/`, `data/runs_jax_curves/` and "
+        "`ctde_arena/data/runs_jax_curves/`; the "
+        "QMIX checkpoints are versioned under `data/campaign_replicates/`.",
+        ("results/study_qmix_matched/", "results/study_qmix_width128/", "results/study_jax_curves/"),
+    ),
+    (
         "Optimiser traces and the analysis of them",
         "`results/trace_analysis.json`: the KL, entropy and value-loss traces of the re-trained "
         "twenty replicates joined to the published per-replicate reads, with the two controls the "
@@ -144,7 +157,9 @@ GROUPS = [
         "sets of [§ 8.14](08_results.md#which-remedy), versioned for the same reason as the round-robin blocks "
         "-- the scratch they were trained into is git-ignored -- so an arm can be replayed without retraining "
         "it: twenty sets each for `no_dr`, `v3`, `spawn_cycle` and `symmetric` (seeds 1-10 of both experiments) "
-        "and six for each capacity arm (seeds 1-3). `MANIFEST.json` beside them records each arm's overrides "
+        "and six for each capacity arm (seeds 1-3), plus ten sets each (seeds 1-10 of the single `exp3` tree) for the "
+        "QMIX / VDN / CTDE arms `qmix_matched` and `qmix_width128` of [§ 8.16](08_results.md#qmix-benchmark). "
+        "`MANIFEST.json` beside them records each arm's overrides "
         "and the study it is paired with, the hidden width and actor parameter count read out of each file's "
         "own weights, the arm's seed coverage, and a SHA-256 per file; no checkpoint format here stores "
         "capacity or configuration metadata, and the replay guard checks the manifest instead (A-56).",

@@ -44,7 +44,7 @@ Honest summary of what is finished and what is not:
 | Checkpoints committed | yes — newly versioned, and loadable by the current code | yes, re-promoted from the study |
 | Historical PyTorch training replay | verified | verified with `--no-mlflow` |
 | Current JAX/Rust training replay | the whole study re-trained on it, 10 seeds ([§ 8.14](docs/08_results.md#v3)): the null reproduces, the leader changes | same |
-| QMIX / VDN value factorisation | implemented and unit-tested; a **smoke test** (3 seeds, 4,000 steps, slots not rotated, widths not matched) runs end to end and is not a comparison of the methods ([§ 8.16](docs/08_results.md#qmix-benchmark)) | shared |
+| QMIX / VDN value factorisation | implemented and unit-tested; **compared with CTDE under the study's protocol** (10 seeds × 500k steps, slots rotated, parameters matched and at width 128): CTDE leads, the lead clears Bonferroni at width 128 and not at matched parameters, QMIX and VDN do not separate; their hyperparameters were not tuned ([§ 8.16](docs/08_results.md#qmix-benchmark)) | shared |
 | Structured league (Elo, payoff matrix, PFSP, Nash solver) | implemented and unit-tested; the campaign script checks the bookkeeping over untrained controllers and **trains no policy across generations**, so no league result exists ([§ 8.17](docs/08_results.md#league-benchmark)) | shared |
 | Study with every docs/10 remedy on (v3) | 10 seeds × 500k steps: between-seed SD halved for all six arms, CTDE above CTE on all ten seeds (*p* = 0.002) ([§ 8.14](docs/08_results.md#v3)) | 10 seeds, nothing separates |
 | Which remedy does it | `SPAWN_CYCLE_PER_MATCH` and `ARENA_LAYOUT=symmetric` one at a time, 10 seeds each, then the same checkpoints re-read with the key flipped in the evaluation only: both act through the held-out readout, neither through training ([§ 8.14](docs/08_results.md#which-remedy)) | same |
@@ -63,7 +63,7 @@ Honest summary of what is finished and what is not:
 | Study re-measured at the shipped step budget | the same twenty replicates trained to 3,000,000 steps instead of 500,000: the lead changes hands in **both** experiments (CTDE 0.429 overtakes DTE; CTDE-Comm 0.395 takes first while CTDE-VD falls to last) and no paired comparison clears the corrected bar ([§ 8.13](docs/08_results.md#budget-3m)) | same |
 | Dependency audit | The measured PyTorch lock has recorded advisories and is kept for historical reproduction ([§ 9.10](docs/09_reproducibility.md#dependency-audit)); the runtime requirements are audited and CI-gated too, with 0 advised pins since `python-dotenv`, `pytest` and `mlflow` were upgraded ([§ 9.10](docs/09_reproducibility.md#runtime-dependency-audit)) | same |
 | Gameplay clips of the trained policies | yes (`docs/assets/`) | yes |
-| Current tests<!--auto:readme-status--> | 245 passed, 1 skipped, **91 %** statements / **80 %** branches | 90 passed, 1 skipped, **61 %** statements / **50 %** branches |
+| Current tests<!--auto:readme-status--> | 264 passed, 1 skipped, **92 %** statements / **81 %** branches | 90 passed, 1 skipped, **60 %** statements / **49 %** branches |
 | Continuous integration | both suites on Ubuntu (Python 3.10 and 3.11) and Windows, a Rust parity job that cannot skip, a Docker build, tree parity, documentation links, inventory and pooled/absolute re-derivation, artefact-path portability, campaign-script syntax — and the re-derivation gate is what caught [A-42](docs/11_code_audit.md#a-committed-artefact-recorded-windows-paths) ([§ 9.4](docs/09_reproducibility.md#continuous-integration)) | same jobs |
 | Docker | n/a | built and import-smoke-tested in CI; **no end-to-end training run recorded** |
 
@@ -310,7 +310,8 @@ checkout holds pointer files and nothing that loads a policy will run.
 | `python scripts/run_experiment.py --seed 1 --steps 500000 --out data/runs/exp1_seed1` | either | One replicate: train, then held-out greedy evaluation |
 | `python scripts/run_study.py --steps 500000 --seeds 1,2,3,4,5,6,7,8,9,10 --jobs 20` | root | Fan both experiments out and collect `results/study/` |
 | `python scripts/report_study.py` | root | All study tables, paired tests, Fisher tests and forward power |
-| `python scripts/plot_study.py --runs-dir <runs> --out <results>` | root | Learning curves of a campaign evaluated after A-60 (the PyTorch study's were withdrawn) |
+| `python scripts/plot_study.py --runs-dir <runs> --out <results>` | root | Learning curves of a campaign evaluated after A-60 (the PyTorch study's were withdrawn); repeat `--runs-dir` to add `ctde_arena/data/<runs>` for experiment 2 |
+| `bash scripts/run_item19_campaign.sh` | root | QMIX / VDN / CTDE at matched parameters and at width 128, then the JAX study's learning curves re-measured, then the QMIX checkpoints versioned ([§ 8.16](docs/08_results.md#qmix-benchmark), [§ 8.1](docs/08_results.md#learning-curves)); about 6.7 hours at four jobs |
 | `python scripts/random_baseline.py --matches 300 --policy uniform` | either | Untrained reference point |
 | `python scripts/promote_run.py --experiment exp1 --seed median` | root | Copy one replicate into the versioned `data/` |
 | `bash scripts/run_item16_campaign.sh` | root | The v3 checkpoints on the round-robin, random and scripted scales, then the two single-key arms ([§ 8.14](docs/08_results.md#which-remedy)); `bash scripts/run_remedy_readout.sh` re-reads their checkpoints with the key flipped in the evaluation |

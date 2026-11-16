@@ -50,14 +50,19 @@ def load(runs: Path) -> dict[str, dict[str, dict[float, list[float]]]]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--runs-dir", type=Path, default=RUNS,
-                        help="a run_study.py output root, e.g. data/runs_v2 for the arena-v2 campaign")
+    parser.add_argument("--runs-dir", type=Path, action="append",
+                        help="a run_study.py output root, e.g. data/runs_v2 for the arena-v2 campaign; repeat it to "
+                             "plot several roots in one figure (experiment 2's runs live under ctde_arena/, so the "
+                             "two-experiment JAX study needs data/runs_X and ctde_arena/data/runs_X)")
     parser.add_argument("--out", type=Path, default=OUT,
                         help="where learning_curves.png goes")
     cli = parser.parse_args()
-    runs = cli.runs_dir if cli.runs_dir.is_absolute() else ROOT / cli.runs_dir
+    roots = [r if r.is_absolute() else ROOT / r for r in (cli.runs_dir or [RUNS])]
     out = cli.out if cli.out.is_absolute() else ROOT / cli.out
-    series = load(runs)
+    series = load(roots[0])
+    for extra in roots[1:]:
+        for experiment, by_paradigm in load(extra).items():
+            series[experiment] = by_paradigm
     experiments = sorted(series)
     fig, axes = plt.subplots(1, len(experiments), figsize=(7.2 * len(experiments), 5.2), squeeze=False)
 

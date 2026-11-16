@@ -76,3 +76,39 @@ def test_a_summary_without_the_fix_keeps_only_its_final_curve_point() -> None:
     assert [point["fraction"] for point in trustworthy_curve_points(fixed)] == [0.25, 0.5, 0.75, 1.0]
     assert trustworthy_curve_points({"curve": old["curve"][:2]}) == []
     assert trustworthy_curve_points({}) == []
+
+
+def test_plot_study_draws_every_runs_dir_given(tmp_path, monkeypatch) -> None:
+    """Experiment 2's runs live under ctde_arena/, so one figure needs `--runs-dir` more than once.
+
+    The item-19 campaign named only the root tree at first and drew experiment 1 alone.
+    """
+    import json
+
+    spec = importlib.util.spec_from_file_location("_plot_study_under_test", PROJECT_ROOT / "scripts" / "plot_study.py")
+    plot_study = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(plot_study)
+
+    def write_run(root: Path, experiment: str, paradigm: str) -> None:
+        run = root / f"{experiment}_seed1" / "evaluation"
+        run.mkdir(parents=True)
+        points = [{"fraction": f, "per_team": {"Team 1": {"win_rate": f / 2}}} for f in (0.25, 0.5, 0.75, 1.0)]
+        (run / "run_summary.json").write_text(json.dumps({
+            "curve_evaluated_at_training_rotation": True, "paradigms": {"Team 1": paradigm}, "curve": points,
+        }), encoding="utf-8")
+
+    write_run(tmp_path / "root", "exp1", "CTDE")
+    write_run(tmp_path / "second", "exp2", "CTDE-Comm")
+    drawn = []
+    real_subplots = plot_study.plt.subplots
+
+    def spy(rows, columns, **kwargs):
+        drawn.append(columns)
+        return real_subplots(rows, columns, **kwargs)
+
+    monkeypatch.setattr(plot_study.plt, "subplots", spy)
+    monkeypatch.setattr(sys, "argv", ["plot_study.py", "--runs-dir", str(tmp_path / "root"),
+                                      "--runs-dir", str(tmp_path / "second"), "--out", str(tmp_path / "out")])
+    plot_study.main()
+    assert drawn == [2], "one panel per experiment, from both runs directories"
+    assert (tmp_path / "out" / "learning_curves.png").exists()

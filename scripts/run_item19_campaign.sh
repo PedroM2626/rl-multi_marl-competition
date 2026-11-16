@@ -47,7 +47,7 @@ study() {  # <name> <out> <results-dir> <experiments, comma separated> [env...]
   fi
   local scope=(--experiments "$missing")
   [ -z "$missing" ] && scope=(--experiments "$experiments" --collect-only)
-  stamp "$name: ${missing:+training $missing}${missing:-re-collecting} at seeds $SEEDS, $JOBS at a time"
+  stamp "$name: $([ -n "$missing" ] && echo "training $missing" || echo re-collecting) at seeds $SEEDS, $JOBS at a time"
   env "$@" "$PY" scripts/run_study.py --steps 500000 --seeds "$SEEDS" --jobs "$JOBS" --eval-matches 150 \
     "${scope[@]}" --out "$out" --results-dir "$results" > "$TMP/item19_$name.log" 2>&1
   tail -4 "$TMP/item19_$name.log"
@@ -76,7 +76,7 @@ if [ "${ITEM19_CURVES:-1}" = 1 ]; then
   "$PY" scripts/report_study.py --results-dir results/study_jax_curves --label "JAX replication, valid curve points" \
     --compare-to results/study_jax --json-out results/study_jax_curves/coupled_tests.json \
     > results/study_jax_curves/report.md
-  "$PY" scripts/plot_study.py --runs-dir data/runs_jax_curves --out results/study_jax_curves
+  "$PY" scripts/plot_study.py --runs-dir data/runs_jax_curves --runs-dir ctde_arena/data/runs_jax_curves --out results/study_jax_curves
 fi
 
 "$PY" scripts/version_campaign_checkpoints.py --arms qmix_matched,qmix_width128 > "$TMP/item19_versioning.log" 2>&1 \

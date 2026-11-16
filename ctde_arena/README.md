@@ -32,7 +32,7 @@ used to rerun that study.
 | Current JAX/Rust replay | the whole study re-trained on it, 10 seeds ([§ 8.14](../docs/08_results.md#v3)): the null reproduces, the leader changes; with every docs/10 remedy on (v3) nothing separates in this experiment, and the spread v3 removes is the held-out readout's spawn assignment rather than training ([§ 8.14](../docs/08_results.md#which-remedy)) |
 | License | MIT — [`LICENSE`](../LICENSE) at the repository root covers this tree as well as experiment 1 |
 | MLflow curves | **1 logged point** for the 100k run — see [A-9](../docs/11_code_audit.md#mlflow-cadence) |
-| Current tests<!--auto:ctde-status--> | 90 passed, 1 skipped, **61 %** statements / **50 %** branches |
+| Current tests<!--auto:ctde-status--> | 90 passed, 1 skipped, **60 %** statements / **49 %** branches |
 | Cross-experiment round-robin | hosted here, since this tree's package is the superset holding all six architectures |
 | Absolute strength vs random opponents | `results/absolute_ten/` at the repository root (ten checkpoint sets — every replicate either experiment trained), from `scripts/run_absolute_eval.py`; `results/absolute_six/` is its six-set predecessor, `results/absolute_blocks/` and `results/absolute/` are the three-set and promoted-set predecessors, kept because [§ 8.11](../docs/08_results.md#absolute-strength) quotes their history ([§ 8.11](../docs/08_results.md#absolute-strength)) |
 | Docker image | built and import-smoke-tested in CI; no end-to-end training run recorded |
