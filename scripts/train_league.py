@@ -1,9 +1,14 @@
-"""League bookkeeping check: Elo, payoff matrix, PFSP matchmaking and a Nash solver over real arena matches.
+"""Structured League Training with Prioritized Fictitious Self-Play (PFSP).
 
-This does NOT train a league. Every controller is rebuilt from random weights for each block of matches and then
-discarded; `LeaguePolicy.params` is never loaded or saved, and the "anchors" and "exploiters" are copies of the
-leader's counters. The ratings it prints are those of from-scratch learners, not of a population that improves
-across generations. docs/08_results.md § 8.17 and docs/11 A-58 / open item 18 say what a league result would need.
+Trains a population of policies (`main_agent`, `main_exploiter`, `league_exploiter`,
+`historical_anchor`) in the 3v3v3 arena, persisting parameters across generations in
+`LeaguePolicy.params`, freezing opponents and historical anchors during each focal
+training block, rotating spawn slots to remove slot confounding, and computing
+multi-team Bradley-Terry Elo ratings and empirical Nash equilibrium weights.
+
+Note: the committed `results/league_campaign/` directory holds the earlier mechanics
+check recorded in docs/08_results.md § 8.17; running a full study-scale league
+campaign (docs/11 open item 18) has not yet been executed.
 """
 
 from __future__ import annotations
@@ -13,9 +18,12 @@ import csv
 import json
 import sys
 import time
+from copy import deepcopy
 from pathlib import Path
 from typing import Any, Dict, List
 
+import jax
+import jax.numpy as jnp
 import numpy as np
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -26,17 +34,67 @@ if str(SRC_DIR) not in sys.path:
 from marl_arena.controllers.qmix_controller import QMixTeamController
 from marl_arena.controllers.rl_controller import RLTeamController, resolve_device
 from marl_arena.rl.league import LeagueManager, LeaguePolicy
+from marl_arena.systems.match_variant import TEAM_NAMES
 from marl_arena.systems.simulation import ArenaSimulation
 
 
-def instantiate_controller_for_policy(policy: LeaguePolicy, seed: int, device: Any) -> Any:
-    """Instantiate live controller configured from LeaguePolicy metadata."""
-    team_name = policy.team_name
-    role = policy.role
-    is_frozen = role == "historical_anchor"
+def extract_policy_params(ctrl: Any) -> Dict[str, Any]:
+    """Snapshot trainable parameters from a controller into a detached host dict."""
+    if isinstance(ctrl, QMixTeamController):
+        return {
+            "kind": "qmix",
+            "online_params": jax.tree_util.tree_map(lambda x: np.asarray(x).copy(), ctrl.trainer.online_params),
+            "target_params": jax.tree_util.tree_map(lambda x: np.asarray(x).copy(), ctrl.trainer.target_params),
+            "epsilon": float(ctrl.epsilon),
+            "step_counter": int(ctrl.step_counter),
+        }
+    assert ctrl.actor is not None
+    snapshot: Dict[str, Any] = {
+        "kind": "ppo",
+        "actor": {k: np.asarray(v).copy() for k, v in ctrl.actor.state_dict().items()},
+    }
+    if ctrl.critic is not None:
+        snapshot["critic"] = {k: np.asarray(v).copy() for k, v in ctrl.critic.state_dict().items()}
+    return snapshot
 
-    if "qmix" in policy.policy_id.lower():
-        ctrl = QMixTeamController(
+
+def load_policy_params(ctrl: Any, params: Dict[str, Any] | None) -> None:
+    """Restore previously extracted parameters into a controller."""
+    if params is None:
+        return
+    if isinstance(ctrl, QMixTeamController):
+        ctrl.trainer.online_params = jax.tree_util.tree_map(jnp.asarray, params["online_params"])
+        ctrl.trainer.target_params = jax.tree_util.tree_map(jnp.asarray, params["target_params"])
+        ctrl.epsilon = float(params.get("epsilon", ctrl.epsilon))
+        ctrl.step_counter = int(params.get("step_counter", ctrl.step_counter))
+        return
+    assert ctrl.actor is not None
+    ctrl.actor.load_state_dict(params["actor"])
+    if ctrl.critic is not None and params.get("critic") is not None:
+        ctrl.critic.load_state_dict(params["critic"])
+
+
+def instantiate_controller_for_policy(
+    policy: LeaguePolicy,
+    seed: int,
+    device: Any,
+    slot_team_name: str | None = None,
+    frozen: bool | None = None,
+) -> Any:
+    """Instantiate a live controller bound to `slot_team_name`, restoring `policy.params` if present."""
+    team_name = slot_team_name or policy.team_name
+    is_frozen = (policy.role == "historical_anchor") if frozen is None else frozen
+    paradigm = str(policy.metadata.get("paradigm", "")).upper()
+    if not paradigm:
+        if "qmix" in policy.policy_id.lower():
+            paradigm = "QMIX"
+        elif "vdn" in policy.policy_id.lower():
+            paradigm = "VDN"
+        else:
+            paradigm = "CTDE"
+
+    if paradigm == "QMIX":
+        ctrl: Any = QMixTeamController(
             team_name=team_name,
             paradigm="QMIX",
             rng_seed=seed,
@@ -44,10 +102,9 @@ def instantiate_controller_for_policy(policy: LeaguePolicy, seed: int, device: A
             hidden_dim=64,
             embed_dim=32,
             learning_rate=5e-4,
+            load_checkpoints=False,
         )
-        ctrl.frozen = is_frozen
-        return ctrl
-    elif "vdn" in policy.policy_id.lower():
+    elif paradigm == "VDN":
         ctrl = QMixTeamController(
             team_name=team_name,
             paradigm="VDN",
@@ -55,9 +112,8 @@ def instantiate_controller_for_policy(policy: LeaguePolicy, seed: int, device: A
             mixer_type="vdn",
             hidden_dim=64,
             learning_rate=5e-4,
+            load_checkpoints=False,
         )
-        ctrl.frozen = is_frozen
-        return ctrl
     else:
         ctrl = RLTeamController(
             team_name=team_name,
@@ -66,8 +122,17 @@ def instantiate_controller_for_policy(policy: LeaguePolicy, seed: int, device: A
             device=device,
             load_checkpoints=False,
         )
-        ctrl.frozen = is_frozen
-        return ctrl
+
+    load_policy_params(ctrl, policy.params)
+    ctrl.set_training(not is_frozen)
+    ctrl.frozen = is_frozen
+    return ctrl
+
+
+def _compute_tied_ranks(scores: Dict[str, tuple[int, int]], ordered_teams: List[str]) -> List[int]:
+    """Assign 1-based ordinal ranks where teams with identical (alive, kills) share the same rank."""
+    unique_sorted = sorted(set(scores.values()), reverse=True)
+    return [unique_sorted.index(scores[team]) + 1 for team in ordered_teams]
 
 
 def run_league_campaign(
@@ -75,18 +140,29 @@ def run_league_campaign(
     matches_per_gen: int,
     seed: int,
     out_dir: Path,
-) -> None:
+) -> LeagueManager:
     out_dir.mkdir(parents=True, exist_ok=True)
     device = resolve_device()
     league = LeagueManager(seed=seed)
 
-    # Initialize founding Main Agents
-    p_qmix = LeaguePolicy(policy_id="main_qmix", role="main_agent", team_name="Team 1", params=None, elo=1200.0)
-    p_vdn = LeaguePolicy(policy_id="main_vdn", role="main_agent", team_name="Team 2", params=None, elo=1200.0)
-    p_ctde = LeaguePolicy(policy_id="main_ctde", role="main_agent", team_name="Team 3", params=None, elo=1200.0)
-
-    for p in [p_qmix, p_vdn, p_ctde]:
-        league.add_policy(p)
+    # Initialize founding Main Agents with concrete detached parameter snapshots
+    founding_specs = [
+        ("main_qmix", "Team 1", "QMIX", seed + 11),
+        ("main_vdn", "Team 2", "VDN", seed + 23),
+        ("main_ctde", "Team 3", "CTDE", seed + 37),
+    ]
+    for policy_id, team_name, paradigm, init_seed in founding_specs:
+        pol = LeaguePolicy(
+            policy_id=policy_id,
+            role="main_agent",
+            team_name=team_name,
+            params=None,
+            elo=1200.0,
+            metadata={"paradigm": paradigm},
+        )
+        ctrl = instantiate_controller_for_policy(pol, init_seed, device, slot_team_name=team_name, frozen=False)
+        pol.params = extract_policy_params(ctrl)
+        league.add_policy(pol)
 
     elo_history_rows: List[Dict[str, Any]] = []
 
@@ -95,20 +171,31 @@ def run_league_campaign(
 
     for gen in range(1, generations + 1):
         gen_start = time.time()
-        main_agents = league.policies_by_role("main_agent")
+        trainable = [p for p in league.policies.values() if p.role != "historical_anchor"]
 
-        for focal in main_agents:
+        for focal_idx, focal in enumerate(trainable):
             opponents = league.sample_opponents(focal.policy_id, n_opponents=2)
             match_policies = [focal] + opponents
 
-            controllers = {
-                "Team 1": instantiate_controller_for_policy(match_policies[0], seed + gen, device),
-                "Team 2": instantiate_controller_for_policy(match_policies[1], seed + gen + 10, device),
-                "Team 3": instantiate_controller_for_policy(match_policies[2], seed + gen + 20, device),
-            }
+            # Rotate spawn-slot assignment across blocks so Elo is not confounded by slot bias (A-32).
+            rotation = (gen + focal_idx) % len(TEAM_NAMES)
+            slot_order = [TEAM_NAMES[(i + rotation) % len(TEAM_NAMES)] for i in range(len(TEAM_NAMES))]
+
+            controllers: Dict[str, Any] = {}
+            slot_to_policy: Dict[str, LeaguePolicy] = {}
+            for idx, (slot, pol) in enumerate(zip(slot_order, match_policies, strict=True)):
+                is_focal = idx == 0
+                controllers[slot] = instantiate_controller_for_policy(
+                    pol,
+                    seed=seed + gen * 31 + focal_idx * 7 + idx,
+                    device=device,
+                    slot_team_name=slot,
+                    frozen=not is_focal,
+                )
+                slot_to_policy[slot] = pol
 
             sim = ArenaSimulation(
-                seed=seed + gen * 100,
+                seed=seed + gen * 100 + focal_idx,
                 domain_randomization=True,
                 load_checkpoints=False,
                 controllers=controllers,
@@ -118,29 +205,33 @@ def run_league_campaign(
                 sim.reset_match()
                 while not sim._is_match_finished():
                     sim.step(0.05)
-                res = sim.finish_match()
+                sim.finish_match()
 
-                # Determine ranks
                 team_alive = sim.live_team_counts()
                 kills = {
                     spawn.team_name: sum(a.kills for a in sim.agents if a.team_name == spawn.team_name)
                     for spawn in sim.match_variant.team_spawns
                 }
-                ranked = sorted(team_alive.keys(), key=lambda t: (team_alive[t], kills[t]), reverse=True)
-                ranks = [ranked.index(t) + 1 for t in ["Team 1", "Team 2", "Team 3"]]
-
-                participant_ids = [p.policy_id for p in match_policies]
+                scores = {team: (team_alive[team], kills[team]) for team in TEAM_NAMES}
+                ordered_teams = list(TEAM_NAMES)
+                ranks = _compute_tied_ranks(scores, ordered_teams)
+                participant_ids = [slot_to_policy[team].policy_id for team in ordered_teams]
                 league.record_match_result(participant_ids, ranks)
 
-        # Periodic branching and checkpointing
+            # Persist updated weights of the focal learner back into the league
+            focal.params = extract_policy_params(controllers[slot_order[0]])
+
+        # Periodic branching: freeze a historical anchor and spawn a trainable exploiter from the leader
         if gen % 2 == 0:
-            top_policy = league.leaderboard()[0]
+            main_board = [p for p in league.leaderboard() if p.role == "main_agent"]
+            top_policy = main_board[0] if main_board else league.leaderboard()[0]
+
             anchor_id = f"anchor_{top_policy.policy_id}_g{gen}"
             league.checkpoint_policy(top_policy.policy_id, anchor_id, role="historical_anchor")
 
-            # Spawn an exploiter targeting the top policy
             exploiter_id = f"exploiter_{top_policy.policy_id}_g{gen}"
-            league.checkpoint_policy(top_policy.policy_id, exploiter_id, role="main_exploiter")
+            exploiter = league.checkpoint_policy(top_policy.policy_id, exploiter_id, role="main_exploiter")
+            exploiter.params = deepcopy(top_policy.params)
 
         # Record Elo snapshot for this generation
         for pid, pol in league.policies.items():
@@ -161,11 +252,9 @@ def run_league_campaign(
     total_time = time.time() - start_time
     print(f"\nLeague campaign finished in {total_time:.1f}s. Computing Nash Equilibrium...")
 
-    # Compute symmetric Nash Equilibrium
     all_pids = list(league.policies.keys())
     nash_weights = league.payoff_matrix.nash_equilibrium(all_pids, iterations=2000)
 
-    # Export results
     elo_csv = out_dir / "elo_history.csv"
     if elo_history_rows:
         with open(elo_csv, "w", newline="", encoding="utf-8") as f:
@@ -201,6 +290,8 @@ def run_league_campaign(
             f"Rank {row['rank']:2d} | {row['policy_id']:25s} | Role: {row['role']:17s} | "
             f"Elo: {row['elo']:6.1f} | Win Rate: {row['win_rate']:.3f} | Nash: {row['nash_weight']:.3f}"
         )
+
+    return league
 
 
 def main() -> None:

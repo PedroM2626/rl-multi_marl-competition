@@ -140,12 +140,12 @@ of them in the same place.
 | `python scripts/train_rl.py --seed S` | 1 | Headless JAX PPO training; seeded smoke path verified, and the full study re-trained on it ([§ 8.14](08_results.md#v3)) |
 | `python main.py` | 1 | Ursina 3D window, greedy policies loaded from `data/checkpoints/`; demo matches record under `data/demo/`, not the versioned metrics tree |
 | `python scripts/plot_metrics.py` | 1 | Reads `data/metrics/summary.json` → `exports/metrics/` |
-| `python -m pytest tests/ -q`<!--auto:cmd-exp1--> | 1 | 264 passed, 1 skipped (verified 2026-11-15) |
+| `python -m pytest tests/ -q`<!--auto:cmd-exp1--> | 1 | 272 passed, 1 skipped (verified 2026-12-07) |
 | `python scripts/check_runtime.py` | either | Refuses an interpreter that is not the JAX pin + Rust extension; campaign scripts call it through `scripts/_runtime.sh` |
 | `cd ctde_arena && python scripts/train_rl.py` | 2 | Same, plus MLflow scalar and checkpoint-artefact logging |
 | `cd ctde_arena && mlflow ui --backend-store-uri file:./mlruns` | 2 | Tracking UI |
 | `cd ctde_arena && python main.py` | 2 | 3D window for the CTDE variants |
-| `cd ctde_arena && python -m pytest tests/ -q`<!--auto:cmd-exp2--> | 2 | 90 passed, 1 skipped (verified 2026-11-15) |
+| `cd ctde_arena && python -m pytest tests/ -q`<!--auto:cmd-exp2--> | 2 | 90 passed, 1 skipped (verified 2026-12-07) |
 | `docker build -t ctde-arena -f ctde_arena/Dockerfile . && docker run --rm -v ${PWD}/ctde_arena/data:/repo/ctde_arena/data -v ${PWD}/ctde_arena/mlruns:/repo/ctde_arena/mlruns ctde-arena` | 2 | Containerised training; built from the repository root because the engine is shared |
 | `bash scripts/run_item16_campaign.sh` | both | docs/11 item 16 as a resumable queue: the v3 checkpoints on the round-robin, random and scripted scales (66, 9 and 13 min), then `SPAWN_CYCLE_PER_MATCH` and `ARENA_LAYOUT=symmetric` one at a time at seeds 1-10 (83.7 and 151.2 min at four concurrent replicates), then versioning their checkpoints ([§ 8.14](08_results.md#which-remedy)) |
 | `bash scripts/run_item19_campaign.sh` | root | docs/11 item 19 as a resumable queue: QMIX / VDN / CTDE with parameters matched to 74,506 (158.8 min at four concurrent replicates) and at width 128 (135.9 min), then the JAX study retrained with valid learning-curve points (104.9 min; experiment 2 under `ctde_arena/data/runs_jax_curves`), then versioning the QMIX checkpoints ([§ 8.16](08_results.md#qmix-benchmark), [§ 8.1](08_results.md#learning-curves)) |
@@ -268,9 +268,9 @@ used to be typed, and went stale with every new test:
 <!--auto:pytest-block-->
 ```
 $ python -m pytest tests/ -q
-264 passed, 1 skipped in 116.20s
+272 passed, 1 skipped in 253.93s
 $ cd ctde_arena && python -m pytest tests/ -q
-90 passed, 1 skipped in 22.77s
+90 passed, 1 skipped in 40.15s
 ```
 <!--/auto-->
 
@@ -298,8 +298,8 @@ previous implementation recorded:
 
 | Tree | Statements | Missing | Statement | Branch | Runtime measured |
 |---|---:|---:|---:|---:|---|
-| Experiment 1<!--auto:cov-exp1--> | 3,055 | 258 | **92 %** | **81 %** | JAX/Rust |
-| Experiment 2 (`ctde_arena/`)<!--auto:cov-exp2--> | 3,055 | 1212 | **60 %** | **49 %** | JAX/Rust |
+| Experiment 1<!--auto:cov-exp1--> | 3,075 | 256 | **92 %** | **82 %** | JAX/Rust |
+| Experiment 2 (`ctde_arena/`)<!--auto:cov-exp2--> | 3,075 | 1231 | **60 %** | **49 %** | JAX/Rust |
 | Experiment 1 | 1,548 | 91 | 94 % | — | PyTorch, historical |
 | Experiment 2 (`ctde_arena/`) | 1,660 | 187 | 89 % | — | PyTorch, historical |
 

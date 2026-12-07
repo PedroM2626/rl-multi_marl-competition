@@ -8,7 +8,7 @@ itself the measurement.
 
 > **Full technical documentation lives in [`docs/`](docs/README.md)** — system model, MDP
 > formalisation, architectures, optimisation, protocol, results with confidence intervals and power
-> analysis, reproducibility, limitations, and a 60-item code audit. This file is the quick start.
+> analysis, reproducibility, limitations, and a 63-item code audit. This file is the quick start.
 
 ## Documentation
 
@@ -63,7 +63,7 @@ Honest summary of what is finished and what is not:
 | Study re-measured at the shipped step budget | the same twenty replicates trained to 3,000,000 steps instead of 500,000: the lead changes hands in **both** experiments (CTDE 0.429 overtakes DTE; CTDE-Comm 0.395 takes first while CTDE-VD falls to last) and no paired comparison clears the corrected bar ([§ 8.13](docs/08_results.md#budget-3m)) | same |
 | Dependency audit | The measured PyTorch lock has recorded advisories and is kept for historical reproduction ([§ 9.10](docs/09_reproducibility.md#dependency-audit)); the runtime requirements are audited and CI-gated too, with 0 advised pins since `python-dotenv`, `pytest` and `mlflow` were upgraded ([§ 9.10](docs/09_reproducibility.md#runtime-dependency-audit)) | same |
 | Gameplay clips of the trained policies | yes (`docs/assets/`) | yes |
-| Current tests<!--auto:readme-status--> | 264 passed, 1 skipped, **92 %** statements / **81 %** branches | 90 passed, 1 skipped, **60 %** statements / **49 %** branches |
+| Current tests<!--auto:readme-status--> | 272 passed, 1 skipped, **92 %** statements / **82 %** branches | 90 passed, 1 skipped, **60 %** statements / **49 %** branches |
 | Continuous integration | both suites on Ubuntu (Python 3.10 and 3.11) and Windows, a Rust parity job that cannot skip, a Docker build, tree parity, documentation links, inventory and pooled/absolute re-derivation, artefact-path portability, campaign-script syntax — and the re-derivation gate is what caught [A-42](docs/11_code_audit.md#a-committed-artefact-recorded-windows-paths) ([§ 9.4](docs/09_reproducibility.md#continuous-integration)) | same jobs |
 | Docker | n/a | built and import-smoke-tested in CI; **no end-to-end training run recorded** |
 

@@ -178,3 +178,49 @@ def test_league_manager_lifecycle() -> None:
     # Leaderboard
     board = manager.leaderboard()
     assert board[0].policy_id == "main_1"  # Winner is at top of leaderboard
+
+
+def test_sample_opponents_with_small_role_subpool_never_crashes() -> None:
+    """When a role sub-pool has fewer policies than n_opponents, sampling backfills instead of raising ValueError."""
+    manager = LeagueManager(seed=7)
+    manager.add_policy(LeaguePolicy("main_1", "main_agent", "Team 1", {"w": 1}))
+    manager.add_policy(LeaguePolicy("main_2", "main_agent", "Team 2", {"w": 2}))
+    # Only 1 main_exploiter and 1 league_exploiter (both < n_opponents=2)
+    manager.add_policy(LeaguePolicy("me_1", "main_exploiter", "Team 3", {"w": 3}))
+    manager.add_policy(LeaguePolicy("le_1", "league_exploiter", "Team 3", {"w": 4}))
+
+    for _ in range(50):
+        opps = manager.sample_opponents("main_1", n_opponents=2)
+        assert len(opps) == 2
+        assert len({o.policy_id for o in opps}) == 2
+        assert all(o.policy_id != "main_1" for o in opps)
+
+
+def test_checkpoint_policy_zeroes_counters_and_deepcopies_params() -> None:
+    """A newly branched anchor/exploiter starts at 0 matches/wins and owns an independent copy of params."""
+    manager = LeagueManager(seed=9)
+    p1 = LeaguePolicy("main_1", "main_agent", "Team 1", {"w": np.array([1.0, 2.0])}, elo=1350.0, matches_played=20, wins=12)
+    manager.add_policy(p1)
+
+    ckpt = manager.checkpoint_policy("main_1", "anchor_1", role="historical_anchor")
+    assert ckpt.matches_played == 0
+    assert ckpt.wins == 0
+    assert ckpt.elo == 1350.0
+    assert ckpt.step_created == 20
+
+    # Mutating parent params must not mutate the frozen anchor
+    p1.params["w"][0] = 999.0
+    assert ckpt.params["w"][0] == 1.0
+
+
+def test_record_match_result_tie_for_first_awards_no_win() -> None:
+    manager = LeagueManager(seed=11)
+    for pid in ("a", "b", "c"):
+        manager.add_policy(LeaguePolicy(pid, "main_agent", "Team 1", {}))
+
+    manager.record_match_result(["a", "b", "c"], [1, 1, 3])
+    assert manager.get_policy("a").matches_played == 1
+    assert manager.get_policy("a").wins == 0
+    assert manager.get_policy("b").wins == 0
+    assert manager.get_policy("a").elo == pytest.approx(manager.get_policy("b").elo)
+    assert manager.get_policy("a").elo > manager.get_policy("c").elo

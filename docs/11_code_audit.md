@@ -80,6 +80,9 @@ Every finding below was open at some point; the status column is the current sta
 | [A-58](#the-league-campaign-trained-nothing-and-its-write-up-said-it-did) | MED · FIXED | `train_league.py` rebuilt every controller from random weights for each block and never loaded or saved a policy, yet § 8.17 reported Elo stratification, a Nash equilibrium and anchor-driven stability; § 8.16 read a 4,000-step, three-seed, unrotated-slot run as a method comparison, and four rows of § 8.17's table disagreed with `leaderboard.json`. The write-up now states what the runs are (a mechanism check and a smoke test); training a league is open item 18, and the real QMIX/VDN comparison (item 19) has since been run |
 | [A-59](#qmix-and-vdn-checkpoints-could-be-saved-but-not-loaded) | MED · FIXED | `QMixTeamController.load` restored `epsilon` and the step counter and nothing else, so a loaded QMIX/VDN controller kept fresh random weights; the lifecycle test checked only the two metadata fields |
 | [A-60](#the-intermediate-learning-curve-points-measured-untrained-networks) | HIGH · FIXED | The study's intermediate learning-curve points were played at `replicate_seed + 5000`, a different paradigm rotation, found none of the run's checkpoints and measured three untrained networks; the 25/50/75 % curves of the PyTorch study, the 3 M drift table and the conclusions drawn from them are withdrawn. Final evaluations were never affected; the JAX study's curves were re-measured |
+| [A-61](#qmix-and-vdn-targets-used-the-current-mask-and-treated-timeouts-as-terminal) | MED · FIXED | `_td_update_step` masked bootstrapped next-state Q-values with the current step's `masks` instead of `next_masks`, and `QMixTeamController.finish_episode` flushed surviving-team match ends with `done=True` instead of bootstrapping; fixed in code with regression tests (the committed item-19 checkpoints predate this fix) |
+| [A-62](#pettingzoo-reset-replaced-the-simulations-stdlib-rng-with-a-numpy-generator) | MED · FIXED | `ArenaParallelEnv.reset(seed=...)` overwrote `self.sim.rng` with `np.random.default_rng(seed)` instead of `random.Random(seed)`, crashing `sample_training_variant` under `domain_randomization=True` |
+| [A-63](#league-sampling-and-script-defects) | MED · FIXED | `LeagueManager.sample_opponents` crashed when a role sub-pool had fewer than `n_opponents` policies, `checkpoint_policy` copied parent match/win counts without deep-copying `params`, ties for 1st credited wins, and `train_league.py` mismatched controller `team_name` to arena slot (24 zero-norm aim warnings), dropped weights between generations, skipped exploiter training and did not rotate slots; all fixed in code, while a full study-scale league run remains item 18 |
 
 ---
 
@@ -1431,16 +1434,19 @@ headline pool, and that is now a stated limit rather than an open task.
     spread: ~70 % of its observed variance was the committed readout's spawn-assignment artifact; of the remainder under
     the cycled readout, binomial match noise accounts for an SD of ~0.037, leaving a true run-to-run training SD of
     0.094 ([§ 8.14](08_results.md#which-remedy)).
-18. **Open:** train a league. `scripts/train_league.py` checks the Elo, payoff and PFSP bookkeeping over freshly
-    initialised controllers (A-58); a league *result* needs `LeaguePolicy.params` filled from the controller after each
-    block and loaded into the next, main agents that keep learning across generations, main exploiters trained against
-    the current leader, anchors that really are frozen, and a budget at the study's scale. Until then
-    [§ 8.17](08_results.md#league-benchmark) reports a mechanics check and no league outcome.
+18. **Open (code fixed, full campaign not yet run):** train a league at the study's scale. The code defects in
+    `LeagueManager` and `scripts/train_league.py` (A-58, A-63) are now fixed — `LeaguePolicy.params` is populated,
+    deep-copied and reloaded across generations, controllers bind to their arena slot, exploiters train against main
+    agents, anchors stay frozen and slots rotate across blocks (`tests/test_league_campaign.py`). Because no full
+    training run has been executed since those fixes, [§ 8.17](08_results.md#league-benchmark) still records the
+    earlier mechanics check and no league-training result.
 19. **Done:** QMIX and VDN against CTDE under the study's protocol -- 500,000 steps, ten seeds, the `seed % 3`
     rotation, parameters matched to 74,506 (and a second arm at width 128), the same dead-agent masking in both mixers
     ([§ 8.16](08_results.md#qmix-benchmark), `bash scripts/run_item19_campaign.sh`). CTDE leads; the lead clears
-    Bonferroni at width 128 and not at matched parameters; QMIX and VDN do not separate. What stays open is a tuned
-    QMIX/VDN: their hyperparameters were fixed, not tuned, and the match end is treated as terminal.
+    Bonferroni at width 128 and not at matched parameters; QMIX and VDN do not separate. The two implementation limits
+    noted in § 8.16 (`next_masks` on the bootstrapped target and truncation bootstrapping on match end) have since been
+    fixed in code ([A-61](#qmix-and-vdn-targets-used-the-current-mask-and-treated-timeouts-as-terminal)); re-running a
+    tuned QMIX/VDN campaign under those fixes stays open.
 
 ## Per-agent policy dispatch was the training bottleneck
 
@@ -1926,3 +1932,64 @@ p = 0.068, the largest). The same campaign showed what the re-run could not prom
 bit-identical to the committed ones and 8 diverged in training (A-47). Experiment 2's runs live under `ctde_arena/`, so
 `scripts/plot_study.py` now takes `--runs-dir` more than once; its first figure of this campaign drew experiment 1
 alone, because the campaign script named only the root tree.
+
+
+## QMIX and VDN targets used the current mask and treated timeouts as terminal
+
+**A-61 · MED · FIXED**
+
+Two implementation limits were recorded when item 19 ran ([§ 8.16](08_results.md#qmix-benchmark)):
+
+* `MultiAgentReplayBuffer` stored only the current-step alive mask (`masks`), and `_td_update_step` passed that same
+  mask to `vdn_mixer_forward` and `qmix_mixer_forward` when computing the bootstrapped target `target_q_tot` on
+  `next_obs` / `next_states`. Whenever an agent died on the transition `t -> t+1`, its zero-padded `next_obs` row
+  still entered the target value.
+* `QMixTeamController.finish_episode` flushed any pending surviving-team transition at match end with `done=True`,
+  zeroing out the bootstrapped value on clock timeouts where PPO bootstraps through the boundary, and left
+  `_pending_step` populated across the reset.
+
+Fixed in `src/marl_arena/rl/qmix.py` and `src/marl_arena/controllers/qmix_controller.py`: `MultiAgentReplayBuffer`
+now stores `next_masks` (defaulting to `mask` for callers that omit it), `_td_update_step` masks `target_q_tot` with
+`next_masks`, team elimination flushes `done=True` with an all-zero `next_mask`, and `finish_episode` flushes
+surviving-team match ends as truncations (`done=False`) and clears `_pending_step`. Pinned by
+`tests/test_qmix_factorised.py` (`test_td_target_uses_next_masks_not_current_masks` and
+`test_finish_episode_truncation_bootstraps_while_elimination_is_terminal`). The committed item-19 checkpoints
+(`data/campaign_replicates/qmix_matched/` and `qmix_width128/`) were trained before this fix and are unchanged.
+
+## PettingZoo reset replaced the simulation's stdlib RNG with a NumPy generator
+
+**A-62 · MED · FIXED**
+
+`ArenaParallelEnv.reset(seed=...)` in `src/marl_arena/env/pettingzoo_env.py` assigned
+`self.sim.rng = np.random.default_rng(seed)`. `ArenaSimulation` expects a standard-library `random.Random`
+(`sample_training_variant` calls `rng.randint`, `rng.choices`, etc.), so calling `reset(seed=...)` with
+`domain_randomization=True` raised `AttributeError`.
+
+Fixed: `ArenaParallelEnv.reset(seed=...)` now sets `self.sim.rng = random.Random(seed)`. Pinned by
+`tests/test_pettingzoo_env.py::test_env_reset_with_seed_and_domain_randomization`.
+
+## League sampling and script defects
+
+**A-63 · MED · FIXED**
+
+Code inspection of `src/marl_arena/rl/league.py` and `scripts/train_league.py` found four defects beyond the
+reporting defect of A-58:
+
+* `LeagueManager.sample_opponents` called `rng.choice(candidate_ids, size=n_opponents, replace=False)` directly on
+  the role sub-pool (`main_exploiters`, `league_exploiters`, `main_agents`); whenever a newly created role pool held
+  fewer than `n_opponents` entries, sampling raised `ValueError`.
+* `LeagueManager.checkpoint_policy` copied `matches_played` and `wins` from the parent policy onto the brand-new
+  anchor or exploiter and shared `original.params` by reference instead of deep-copying it.
+* `LeagueManager.record_match_result` credited a full win to every participant with rank 1 even on a tie, whereas
+  `ArenaSimulation.finish_match` treats ties as draws.
+* `scripts/train_league.py` bound each controller to `policy.team_name` instead of the arena slot it occupied
+  (producing 24 zero-norm aim warnings per run because `get_team_agents` read another team's roster), never persisted
+  or reloaded `LeaguePolicy.params`, never trained `main_exploiter` policies, and never rotated spawn slots.
+
+Fixed in `src/marl_arena/rl/league.py` and `scripts/train_league.py`: `sample_opponents` backfills from the remaining
+candidates via PFSP when a preferred sub-pool is smaller than `n_opponents`; `checkpoint_policy` zeroes `matches_played`
+and `wins` and deep-copies `params`; ties for first place credit no win; and `train_league.py` binds controllers to
+their arena slot, extracts and reloads weights across generations, trains exploiters against main agents, freezes
+opponents and anchors, and rotates slots across blocks. Pinned by `tests/test_league_training.py` and
+`tests/test_league_campaign.py` (which also asserts zero aim warnings). The committed `results/league_campaign/`
+directory stays the earlier mechanics check; running a full study-scale league campaign remains open item 18.

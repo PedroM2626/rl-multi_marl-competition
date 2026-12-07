@@ -247,8 +247,10 @@ proceeds off-policy via temporal difference (TD) learning over multi-agent trans
 ### 6.9.1 Transition Tuple and Target Calculation
 
 Transitions record the joint observations, actions, scalar team reward, and global environment states:
-$$(\mathbf{o}_t, \mathbf{a}_t, r_t, \mathbf{o}_{t+1}, s_t, s_{t+1}, d_t, \mathbf{m}_t)$$
-where $\mathbf{m}_t \in \{0, 1\}^N$ indicates alive agents.
+$$(\mathbf{o}_t, \mathbf{a}_t, r_t, \mathbf{o}_{t+1}, s_t, s_{t+1}, d_t, \mathbf{m}_t, \mathbf{m}_{t+1})$$
+where $\mathbf{m}_t, \mathbf{m}_{t+1} \in \{0, 1\}^N$ indicate alive agents at steps $t$ and $t+1$ (fixed in
+[A-61](11_code_audit.md#qmix-and-vdn-targets-used-the-current-mask-and-treated-timeouts-as-terminal); the committed
+item-19 checkpoints predate this fix).
 
 To prevent overestimation bias, Double Q-learning decouples action selection from action evaluation:
 1. **Action Selection** uses the online agent network:
@@ -281,22 +283,25 @@ The remedy that has been run against it is the past-self opponent pool of
 a structured league in the style of AlphaStar (Vinyals et al., 2019): roles, a multi-team Elo system, a payoff
 matrix with a Nash solver, and PFSP matchmaking.
 
-**That machinery is implemented and unit-tested; no league has been trained with it.** `scripts/train_league.py`
-runs the bookkeeping over freshly initialised controllers and carries no weights between generations
+**That machinery and `scripts/train_league.py` are implemented and unit-tested; no full study-scale league has yet
+been trained with them.** The committed `results/league_campaign/` directory holds an earlier mechanics check whose
+script rebuilt fresh controllers per block and carried no weights between generations
 ([§ 8.17](08_results.md#league-benchmark), [A-58](11_code_audit.md#the-league-campaign-trained-nothing-and-its-write-up-said-it-did)).
-The roles below are what the data structures are designed for, not what any run has done.
+Those code defects are now fixed ([A-63](11_code_audit.md#league-sampling-and-script-defects)): `train_league.py`
+persists and reloads `LeaguePolicy.params` across generations, trains main exploiters against main agents, keeps
+historical anchors frozen and rotates spawn slots, while a full-budget league campaign remains open
+([docs/11 item 18](11_code_audit.md#open-work-suggested-measurements)).
 
 ### 6.10.1 Policy Roles
 
-The league distinguishes four roles by design; the campaign script creates only main agents and frozen-role
-copies of them, and trains none of the four:
+The league distinguishes four roles:
 1. **Main Agent**: Optimizes win rate against all opponents and exploiters, developing generalist robustness.
-2. **Main Exploiter**: intended to be trained specifically to discover vulnerabilities and counter-strategies
-   against the active Main Agent. The campaign script only copies the leader's counters under this role.
-3. **League Exploiter**: intended to exploit the entire distribution of historical policies in the league;
-   sampled by the matchmaker if present, never created by the campaign script.
-4. **Historical Anchor**: intended as a frozen checkpoint that anchors performance against historical
-   milestones. The campaign script creates the entry but stores no weights in it.
+2. **Main Exploiter**: Trained specifically to discover vulnerabilities and counter-strategies against the active
+   Main Agents (`scripts/train_league.py` branches and trains them from the leader).
+3. **League Exploiter**: Designed to exploit the entire distribution of historical policies in the league; sampled by
+   `LeagueManager` if present, not created by default in `train_league.py`.
+4. **Historical Anchor**: Frozen checkpoint storing a deep copy of weights (`LeaguePolicy.params`) with zeroed match
+   counters, anchoring performance against historical milestones.
 
 ### 6.10.2 Multi-team Elo Rating System
 

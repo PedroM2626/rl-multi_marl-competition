@@ -9,6 +9,7 @@ factorization algorithms.
 from __future__ import annotations
 
 import math
+import random
 from typing import Any, Dict, List, Optional, Tuple, Union
 
 import numpy as np
@@ -258,7 +259,7 @@ class ArenaParallelEnv(_PettingZooParallelEnv):
     ) -> Tuple[Dict[str, np.ndarray], Dict[str, Dict[str, Any]]]:
         if seed is not None:
             self.sim.seed = seed
-            self.sim.rng = np.random.default_rng(seed)
+            self.sim.rng = random.Random(seed)
         self.sim.reset_match()
         self.agents = [agent.agent_id for agent in self.sim.agents if agent.alive]
 

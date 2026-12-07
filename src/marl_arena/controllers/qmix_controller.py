@@ -210,6 +210,7 @@ class QMixTeamController(BaseTeamController):
                     next_state=self._pending_step["state"],
                     done=False,
                     mask=self._prev_step["mask"],
+                    next_mask=self._pending_step["mask"],
                 )
 
             self._prev_step = self._pending_step
@@ -220,11 +221,12 @@ class QMixTeamController(BaseTeamController):
                     obs=self._prev_step["obs"],
                     actions=self._prev_step["actions"],
                     reward=self._prev_reward,
-                    next_obs=self._prev_step["obs"],
+                    next_obs=np.zeros_like(self._prev_step["obs"]),
                     state=self._prev_step["state"],
                     next_state=self._prev_step["state"],
                     done=True,
                     mask=self._prev_step["mask"],
+                    next_mask=np.zeros(self.n_agents, dtype=np.float32),
                 )
                 self._prev_step = None
 
@@ -238,6 +240,9 @@ class QMixTeamController(BaseTeamController):
                 self.epsilon = max(self.epsilon_min, self.epsilon * self.epsilon_decay)
 
     def finish_episode(self) -> Dict[str, Any]:
+        # If `_prev_step` is still pending at match end, the team still had surviving agents
+        # (a true team wipe already flushed with `done=True` inside `update`). Treat the match
+        # boundary as a truncation (`done=False`) so TD targets bootstrap through it, matching PPO.
         if self._prev_step is not None and self.training_enabled and not self.frozen:
             self.buffer.add(
                 obs=self._prev_step["obs"],
@@ -246,10 +251,12 @@ class QMixTeamController(BaseTeamController):
                 next_obs=self._prev_step["obs"],
                 state=self._prev_step["state"],
                 next_state=self._prev_step["state"],
-                done=True,
+                done=False,
                 mask=self._prev_step["mask"],
+                next_mask=self._prev_step["mask"],
             )
             self._prev_step = None
+        self._pending_step = None
 
         return {
             "loss": float(self.last_loss),

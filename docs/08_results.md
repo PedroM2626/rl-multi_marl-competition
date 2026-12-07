@@ -2269,10 +2269,12 @@ significant; they treat the 1,500 matches of a paradigm as independent, which th
 * *The cause.* Off-policy value learning against a non-stationary opposing pair, an exploration schedule that suits
   this reward badly, the arena's sparse eliminations, and a mixer that cannot represent what the PPO critic does are all
   natural explanations. None was tested.
-* *Two implementation limits that remain.* The factorised learners treat the end of a match as terminal where PPO
-  bootstraps through it, and the bootstrapped target uses the **current** step's alive mask (as VDN's loss always did).
-  Both are the same in the two factorised methods, so they do not explain a QMIX-versus-VDN difference, but they may
-  cost both something against CTDE.
+* *Two implementation limits present when this campaign ran (now fixed in code,
+  [A-61](11_code_audit.md#qmix-and-vdn-targets-used-the-current-mask-and-treated-timeouts-as-terminal)).*
+  During this campaign the factorised learners treated the end of a match as terminal where PPO bootstraps through it,
+  and the bootstrapped target used the **current** step's alive mask (`masks`) instead of `next_masks`. Both were the
+  same in the two factorised methods, so they do not explain a QMIX-versus-VDN difference, but they may have cost both
+  something against CTDE. The committed checkpoints predate A-61.
 * *A comparison with the other experiments.* CTDE's win rate here (0.50 and 0.61) is its share against these two
   opponents. The CTDE of the study's CTDE-CTE-DTE experiment (0.40) faced a different opponent set, so the numbers are
   not comparable.
@@ -2303,10 +2305,14 @@ above and should not be quoted.
 
 ## 8.17 League mechanics check: ratings and payoffs over untrained controllers <a name="league-benchmark"></a>
 
-`scripts/train_league.py` exercises `src/marl_arena/rl/league.py` — a multi-team Elo system, a head-to-head payoff
-matrix, prioritised fictitious self-play (PFSP) matchmaking and a fictitious-play Nash solver — in the real arena.
-It ran 6 generations of 10 matches per main agent (`results/league_campaign/`). **No policy is trained across
-generations, so this is a check that the bookkeeping runs, not a league-training result.**
+`scripts/train_league.py` was originally run as a mechanics check of `src/marl_arena/rl/league.py` — a multi-team Elo
+system, a head-to-head payoff matrix, prioritised fictitious self-play (PFSP) matchmaking and a fictitious-play Nash
+solver — in the real arena, for 6 generations of 10 matches per main agent (`results/league_campaign/`). **That
+committed run did not train policies across generations, so it is a check that the bookkeeping runs, not a
+league-training result.** The code defects in `LeagueManager` and `scripts/train_league.py` have since been fixed
+([A-63](11_code_audit.md#league-sampling-and-script-defects)), so the script now persists `LeaguePolicy.params` across
+generations, binds controllers to their arena slots, trains exploiters and freezes anchors; a full study-scale league
+campaign has not yet been run ([open item 18](11_code_audit.md#open-work-suggested-measurements)).
 
 What the script does, read from the code:
 

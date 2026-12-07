@@ -144,3 +144,14 @@ def test_env_multi_step_loop() -> None:
             assert not terms[agent]
             assert not truncs[agent]
     env.close()
+
+
+def test_env_reset_with_seed_and_domain_randomization() -> None:
+    """Resetting with an explicit seed under domain_randomization=True must preserve stdlib random.Random."""
+    env = ArenaParallelEnv(seed=42, domain_randomization=True)
+    obs, infos = env.reset(seed=123)
+    assert len(obs) == 9
+    assert len(infos) == 9
+    for agent_id, agent_obs in obs.items():
+        assert env.observation_space(agent_id).contains(agent_obs)
+    env.close()

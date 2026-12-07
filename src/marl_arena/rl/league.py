@@ -13,6 +13,7 @@ Implements multi-agent population-based training and game-theoretic evaluation:
 from __future__ import annotations
 
 from collections import defaultdict, deque
+from copy import deepcopy
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Tuple, Union
 
@@ -344,25 +345,37 @@ class LeagueManager:
 
         if focal.role == "main_agent":
             # 50% vs historical anchors/main agents, 30% vs main exploiters, 20% vs league exploiters
-            pool: List[LeaguePolicy] = []
+            preferred: List[LeaguePolicy] = []
             if main_exploiters and self.rng.random() < 0.3:
-                pool = main_exploiters
+                preferred = main_exploiters
             elif league_exploiters and self.rng.random() < 0.2:
-                pool = league_exploiters
+                preferred = league_exploiters
             else:
-                pool = (main_agents + anchors) or candidates
+                preferred = (main_agents + anchors) or candidates
         elif focal.role == "main_exploiter":
             # Focuses purely on exploiting Main Agents
-            pool = main_agents or candidates
+            preferred = main_agents or candidates
         else:
             # League exploiter / anchor: samples across all policies via PFSP
-            pool = candidates
+            preferred = candidates
 
-        candidate_ids = [p.policy_id for p in pool]
-        weights_dict = self.payoff_matrix.pfsp_weights(focal_id, candidate_ids)
-        probs = [weights_dict[pid] for pid in candidate_ids]
+        chosen_ids: List[str] = []
+        if len(preferred) >= n_opponents:
+            pool_ids = [p.policy_id for p in preferred]
+            weights_dict = self.payoff_matrix.pfsp_weights(focal_id, pool_ids)
+            probs = [weights_dict[pid] for pid in pool_ids]
+            chosen_ids = list(self.rng.choice(pool_ids, size=n_opponents, replace=False, p=probs))
+        else:
+            # Keep every preferred opponent and backfill from remaining candidates via PFSP
+            chosen_ids = [p.policy_id for p in preferred]
+            remaining = [p.policy_id for p in candidates if p.policy_id not in chosen_ids]
+            needed = n_opponents - len(chosen_ids)
+            if needed > 0 and remaining:
+                weights_dict = self.payoff_matrix.pfsp_weights(focal_id, remaining)
+                probs = [weights_dict[pid] for pid in remaining]
+                extra = list(self.rng.choice(remaining, size=min(needed, len(remaining)), replace=False, p=probs))
+                chosen_ids.extend(extra)
 
-        chosen_ids = self.rng.choice(candidate_ids, size=n_opponents, replace=False, p=probs)
         return [self.get_policy(pid) for pid in chosen_ids]
 
     def record_match_result(
@@ -382,11 +395,13 @@ class LeagueManager:
 
         # Update Elo
         updated_ratings = self.elo_system.update_ratings(current_ratings, ranks_dict, is_ranks=True)
+        min_rank = min(ranks_dict.values())
+        unique_winner = sum(1 for r in ranks_dict.values() if r == min_rank) == 1
         for pid, new_elo in updated_ratings.items():
             pol = self.get_policy(pid)
             pol.elo = new_elo
             pol.matches_played += 1
-            if ranks_dict[pid] == 1:
+            if unique_winner and ranks_dict[pid] == min_rank:
                 pol.wins += 1
 
         # Update pairwise Payoff Matrix
@@ -408,16 +423,16 @@ class LeagueManager:
         checkpoint_id: str,
         role: str = "historical_anchor",
     ) -> LeaguePolicy:
-        """Create a frozen checkpoint snapshot and add it to the league."""
+        """Create a frozen checkpoint snapshot with an independent copy of weights and zeroed match counters."""
         original = self.get_policy(policy_id)
         checkpoint = LeaguePolicy(
             policy_id=checkpoint_id,
             role=role,
             team_name=original.team_name,
-            params=original.params,
+            params=deepcopy(original.params),
             elo=original.elo,
-            matches_played=original.matches_played,
-            wins=original.wins,
+            matches_played=0,
+            wins=0,
             step_created=original.matches_played,
             metadata=dict(original.metadata),
         )

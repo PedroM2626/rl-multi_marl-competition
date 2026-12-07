@@ -141,3 +141,67 @@ def test_a_param_target_matches_the_factorised_arms_to_a_ppo_arm(monkeypatch) ->
     assert teams["Team 3"].hidden_dim == 128
     # QMIX's mixer already holds 25,505 of the total, so its agent network is the narrower of the two.
     assert teams["Team 1"].hidden_dim < teams["Team 2"].hidden_dim
+
+
+@pytest.mark.parametrize("mixer_type", ["qmix", "vdn"])
+def test_td_target_uses_next_masks_not_current_masks(mixer_type: str) -> None:
+    """When an agent is alive at t (`masks=1`) and dies at t+1 (`next_masks=0`), its `next_obs` must not enter Q_tot^-."""
+    trainer = QMixTrainer(n_agents=3, obs_dim=9, state_dim=45, action_dim=8, hidden_dim=16,
+                          mixer_type=mixer_type, seed=11)
+    rng = np.random.default_rng(7)
+    batch = {
+        "obs": rng.normal(size=(6, 3, 9)).astype(np.float32),
+        "actions": rng.integers(0, 8, size=(6, 3)),
+        "rewards": rng.normal(size=(6,)).astype(np.float32),
+        "next_obs": rng.normal(size=(6, 3, 9)).astype(np.float32),
+        "states": rng.normal(size=(6, 45)).astype(np.float32),
+        "next_states": rng.normal(size=(6, 45)).astype(np.float32),
+        "dones": np.zeros((6,), dtype=np.float32),
+        "masks": np.ones((6, 3), dtype=np.float32),
+        "next_masks": np.array([[1, 1, 0]] * 6, dtype=np.float32),
+    }
+    perturbed = {key: value.copy() for key, value in batch.items()}
+    perturbed["next_obs"][:, 2] = 123.0
+
+    def loss(data: dict) -> float:
+        out = _td_update_step(trainer.online_params, trainer.target_params, trainer.opt_state,
+                              {k: jnp.asarray(v) for k, v in data.items()}, mixer_type=mixer_type)
+        return float(out[2])
+
+    assert loss(batch) == pytest.approx(loss(perturbed), rel=1e-6)
+
+
+def test_finish_episode_truncation_bootstraps_while_elimination_is_terminal() -> None:
+    """Timeout truncation flushes `done=False` (bootstrap); full team elimination flushes `done=True` with zero next_mask."""
+    from marl_arena.models import TransitionRecord
+
+    ctrl = QMixTeamController("Team 1", paradigm="QMIX", mixer_type="qmix", rng_seed=5, batch_size=64, train_every=100)
+    step_a = {
+        "obs": np.ones((3, 9), dtype=np.float32),
+        "actions": np.array([0, 1, 2], dtype=np.int64),
+        "state": np.ones(45, dtype=np.float32),
+        "mask": np.array([1.0, 1.0, 1.0], dtype=np.float32),
+    }
+    ctrl._pending_step = step_a
+    ctrl.update([
+        TransitionRecord(agent_id="1-1", team_name="Team 1", reward=0.1, done=False),
+        TransitionRecord(agent_id="1-2", team_name="Team 1", reward=0.1, done=False),
+        TransitionRecord(agent_id="1-3", team_name="Team 1", reward=0.1, done=False),
+    ])
+    # Match ends by timeout with survivors -> truncation (`done=False`), not terminal.
+    ctrl.finish_episode()
+    assert len(ctrl.buffer) == 1
+    assert ctrl.buffer.dones[0] == 0.0
+    np.testing.assert_array_equal(ctrl.buffer.next_masks[0], np.array([1.0, 1.0, 1.0], dtype=np.float32))
+    assert ctrl._pending_step is None
+
+    # Full elimination -> terminal (`done=True`) with zeroed next_mask.
+    ctrl._pending_step = step_a
+    ctrl.update([
+        TransitionRecord(agent_id="1-1", team_name="Team 1", reward=-1.0, done=True),
+        TransitionRecord(agent_id="1-2", team_name="Team 1", reward=-1.0, done=True),
+        TransitionRecord(agent_id="1-3", team_name="Team 1", reward=-1.0, done=True),
+    ])
+    assert len(ctrl.buffer) == 2
+    assert ctrl.buffer.dones[1] == 1.0
+    np.testing.assert_array_equal(ctrl.buffer.next_masks[1], np.zeros(3, dtype=np.float32))

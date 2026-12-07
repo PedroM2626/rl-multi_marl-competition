@@ -234,6 +234,7 @@ class MultiAgentReplayBuffer:
         self.next_states = np.zeros((self.capacity, self.state_dim), dtype=np.float32)
         self.dones = np.zeros((self.capacity,), dtype=np.float32)
         self.masks = np.ones((self.capacity, self.n_agents), dtype=np.float32)
+        self.next_masks = np.ones((self.capacity, self.n_agents), dtype=np.float32)
 
         self._ptr = 0
         self._size = 0
@@ -248,6 +249,7 @@ class MultiAgentReplayBuffer:
         next_state: np.ndarray,
         done: bool,
         mask: Optional[np.ndarray] = None,
+        next_mask: Optional[np.ndarray] = None,
     ) -> None:
         self.obs[self._ptr] = np.asarray(obs, dtype=np.float32)
         self.actions[self._ptr] = np.asarray(actions, dtype=np.int64)
@@ -260,6 +262,10 @@ class MultiAgentReplayBuffer:
             self.masks[self._ptr] = np.asarray(mask, dtype=np.float32)
         else:
             self.masks[self._ptr] = 1.0
+        if next_mask is not None:
+            self.next_masks[self._ptr] = np.asarray(next_mask, dtype=np.float32)
+        else:
+            self.next_masks[self._ptr] = self.masks[self._ptr]
 
         self._ptr = (self._ptr + 1) % self.capacity
         self._size = min(self._size + 1, self.capacity)
@@ -277,6 +283,7 @@ class MultiAgentReplayBuffer:
             "next_states": self.next_states[indices],
             "dones": self.dones[indices],
             "masks": self.masks[indices],
+            "next_masks": self.next_masks[indices],
         }
 
     def __len__(self) -> int:
@@ -327,11 +334,12 @@ def _td_update_step(
         next_q_target = agent_q_forward(target_params["agent"], batch["next_obs"])
         target_agent_qs = jnp.take_along_axis(next_q_target, best_next_actions, axis=-1).squeeze(-1)
 
+        next_masks = batch.get("next_masks", batch["masks"])
         if mixer_type == "vdn":
-            target_q_tot = vdn_mixer_forward(target_agent_qs, batch["masks"])
+            target_q_tot = vdn_mixer_forward(target_agent_qs, next_masks)
         else:
             target_q_tot = qmix_mixer_forward(
-                target_params["mixer"], target_agent_qs, batch["next_states"], batch["masks"]
+                target_params["mixer"], target_agent_qs, batch["next_states"], next_masks
             )
 
         # TD target: y = r + gamma * (1 - done) * Q_target
