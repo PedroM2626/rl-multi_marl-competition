@@ -32,6 +32,7 @@ IDENTICAL = [
     "tests/test_render.py",
     "tests/test_arena_config.py",
     "tests/test_readout_parity.py",
+    "tests/test_pettingzoo_env.py",
     "tests/test_policy_batching.py",
     "tests/test_native_parity.py",
     "tests/test_dashboard.py",

@@ -1,8 +1,8 @@
 """Validate complete study groups before exporting aggregates, never raw checkpoints."""
+import argparse
 from collections import Counter
 import csv
 import json
-from pathlib import Path
 import shutil
 from statistics import mean
 
@@ -12,7 +12,7 @@ SEEDS = range(1, 11)
 MAINS = {"main_ctde", "main_qmix", "main_vdn"}
 
 
-def read(path: Path):
+def read(path):
     return json.loads(path.read_text(encoding="utf8"))
 
 
@@ -30,6 +30,8 @@ def study(name):
     arms = {"MAPPO", "DTE", "CTDE"} if exp == "exp4" else {"QMIX", "VDN", "CTDE"}
     target = 74506 if name == "matched" else 0
     require(protocol["seeds"] == list(SEEDS) and protocol["experiment"] == exp, path)
+    require(protocol["settings"]["QMIX_LR"] == protocol["settings"]["VDN_LR"]
+            == str(read(RESULTS / "selection.json")["selected"]), path)
     curves = {}
     for seed in SEEDS:
         folder = path / "runs" / f"{exp}_seed{seed}"
@@ -50,12 +52,26 @@ def study(name):
             == {(s, a) for s in SEEDS for a in arms}, path)
     for r in rows:
         require(abs(float(r["eval_win_rate"]) - curves[int(r["seed"])][r["paradigm"]]["100"]) < .0001, path)
+    tests = read(path / "results/coupled_tests.json")[exp]
+    require(tests["replicates"] == 10 and len(tests["pairwise_sign_flip"]) == 3, path)
     out = RESULTS / name
     out.mkdir(parents=True, exist_ok=True)
     for file in ("coupled_tests.json", "per_seed_metrics.csv"):
         shutil.copyfile(path / "results" / file, out / file)
     shutil.copyfile(path / "protocol.json", out / "protocol.json")
     (out / "curves.json").write_text(json.dumps(curves, indent=2))
+    lines = [f"# {name} | 10 seeds, 500,000 steps per seed", "",
+             "Greedy evaluation with 150 matches per seed and rotating spawns.", "",
+             "| Policy | Mean win rate |", "|---|---:|"]
+    for arm in sorted(arms):
+        value = mean(curves[s][arm]["100"] for s in SEEDS)
+        lines.append(f"| {arm} | {value:.2%} |")
+    lines += ["", "Paired contrasts use the training seed as the unit. Bonferroni threshold is 0.05 / 3.",
+              "", "| Contrast | Difference | Sign-flip p |", "|---|---:|---:|"]
+    for pair, stats in tests["pairwise_sign_flip"].items():
+        lines.append(f"| {pair} | {stats['mean_difference']:+.2%} | {stats['sign_flip_p']:.4f} |")
+    lines += ["", "The comparison is conditional on these opponents. Ten seeds give limited power."]
+    (out / "README.md").write_text("\n".join(lines) + "\n", encoding="utf8")
     return True
 
 
@@ -92,6 +108,13 @@ def league():
 
 
 if __name__ == "__main__":
-    for name in ("matched", "width128", "mappo"):
-        print(name, "complete" if study(name) else "pending")
-    print("league", "complete" if league() else "pending")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--require-all", action="store_true", help="Fail on an incomplete release")
+    args = parser.parse_args()
+    names = ("matched", "width128", "mappo")
+    complete = {name: study(name) for name in names}
+    complete["league"] = league()
+    for name, ready in complete.items():
+        print(name, "complete" if ready else "pending")
+    if args.require_all and not all(complete.values()):
+        raise SystemExit("Release withheld because one or more study groups are incomplete")
