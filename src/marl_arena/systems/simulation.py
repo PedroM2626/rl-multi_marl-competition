@@ -1014,7 +1014,16 @@ class ArenaSimulation:
             agent_rows=agent_rows,
             trajectory_rows=self.trajectory_rows.copy(),
         )
-        self.last_ppo_stats = finish_rl_episode(self.controllers)
+        final_features = {}
+        for team, ctrl in self.controllers.items():
+            if hasattr(ctrl, "team_features") and ctrl.training_enabled and not ctrl.frozen and team_alive[team]:
+                context = ControllerContext(
+                    step_index=self.step_index, arena_size=self.match_variant.arena_size,
+                    time_delta=self.config.sim_step_dt, shoot_range=self.match_variant.shoot_range,
+                    obstacle_boxes=self._obstacle_boxes() if ctrl.ray_count else None,
+                )
+                final_features[team] = ctrl.team_features(self.build_snapshots(), context)
+        self.last_ppo_stats = finish_rl_episode(self.controllers, final_features)
         if self.opponent_pool is not None:
             # Restore the frozen team before anything can save or update it, then let the pool grow.
             self.opponent_pool.end_match()

@@ -333,3 +333,14 @@ def test_the_sign_flip_test_enumerates_every_assignment() -> None:
     brute = sum(1 for signs in itertools.product((1, -1), repeat=4)
                 if abs(sum(s * d for s, d in zip(signs, differences))) >= abs(sum(differences)) - 1e-12) / 16
     assert report.sign_flip_p(differences) == pytest.approx(brute)
+
+
+def test_mappo_uses_team_returns_and_individual_termination() -> None:
+    from marl_arena.models import TransitionRecord
+
+    ctrl = controller_module.RLTeamController("Team 1", "MAPPO", 31, controller_module.resolve_device(), False)
+    assert ctrl.critic is not None and ctrl.trainer.gae_per_agent
+    ctrl.pending_steps = {key: _step(key, 0, 0) for key in ("a", "b")}
+    ctrl.update([TransitionRecord(agent_id=key, team_name="Team 1", reward=reward, done=key == "a")
+                 for key, reward in (("a", -1.), ("b", 3.))])
+    assert [(s.reward, s.done) for s in ctrl.buffer.steps] == [(2., True), (2., False)]

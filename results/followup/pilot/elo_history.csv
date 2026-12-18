@@ -1,0 +1,14 @@
+generation,policy_id,role,elo,matches,wins,win_rate
+1,main_qmix,main_agent,1229.8741049764349,3,2,0.6666666666666666
+1,main_vdn,main_agent,1155.224625043175,3,0,0.0
+1,main_ctde,main_agent,1214.9012699803905,3,1,0.3333333333333333
+2,main_qmix,main_agent,1269.0422821850727,6,5,0.8333333333333334
+2,main_vdn,main_agent,1133.804934740073,6,0,0.0
+2,main_ctde,main_agent,1197.1527830748546,6,1,0.16666666666666666
+2,anchor_main_qmix_g2,historical_anchor,1269.0422821850727,0,0,0.0
+2,exploiter_main_qmix_g2,main_exploiter,1269.0422821850727,0,0,0.0
+3,main_qmix,main_agent,1240.6233605501932,9,5,0.5555555555555556
+3,main_vdn,main_agent,1124.0171749351525,7,0,0.0
+3,main_ctde,main_agent,1184.4598164881565,9,1,0.1111111111111111
+3,anchor_main_qmix_g2,historical_anchor,1308.6989914397416,3,3,1.0
+3,exploiter_main_qmix_g2,main_exploiter,1280.2852209569019,2,1,0.5

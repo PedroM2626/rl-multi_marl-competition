@@ -169,6 +169,9 @@ class ArenaParallelEnv(_PettingZooParallelEnv):
     ) -> None:
         super().__init__()
         self.dt = dt
+        if render_mode is not None and render_mode not in self.metadata["render_modes"]:
+            raise ValueError(f"Unknown render mode {render_mode}")
+        self._figure = None
         self.render_mode = render_mode
         self.ray_count = CONFIG.obs_obstacle_rays if ray_count is None else ray_count
         self.sim = ArenaSimulation(
@@ -184,13 +187,13 @@ class ArenaParallelEnv(_PettingZooParallelEnv):
         self.state_dim = global_obs_dim(self.ray_count)
 
         self._action_spaces: Dict[str, Discrete] = {
-            agent: Discrete(NUM_ACTIONS) for agent in self.possible_agents
+            agent: (_GymDiscrete or Discrete)(NUM_ACTIONS) for agent in self.possible_agents
         }
         self._observation_spaces: Dict[str, Box] = {
-            agent: Box(low=-np.inf, high=np.inf, shape=(self.obs_dim,), dtype=np.float32)
+            agent: (_GymBox or Box)(low=-np.inf, high=np.inf, shape=(self.obs_dim,), dtype=np.float32)
             for agent in self.possible_agents
         }
-        self.state_space = Box(low=-np.inf, high=np.inf, shape=(self.state_dim,), dtype=np.float32)
+        self.state_space = (_GymBox or Box)(low=-np.inf, high=np.inf, shape=(self.state_dim,), dtype=np.float32)
 
         # Map agent ID to its SimAgent and controller
         self._agent_team_map = {agent.agent_id: agent.team_name for agent in self.sim.agents}
@@ -258,6 +261,7 @@ class ArenaParallelEnv(_PettingZooParallelEnv):
         options: Optional[Dict[str, Any]] = None,
     ) -> Tuple[Dict[str, np.ndarray], Dict[str, Dict[str, Any]]]:
         if seed is not None:
+            self.sim.match_index = 0
             self.sim.seed = seed
             self.sim.rng = random.Random(seed)
         self.sim.reset_match()
@@ -367,10 +371,55 @@ class ArenaParallelEnv(_PettingZooParallelEnv):
     def render(self) -> Optional[np.ndarray]:
         if self.render_mode is None:
             return None
-        # Return top-down arena view representation if requested
-        return np.zeros((100, 100, 3), dtype=np.uint8)
+        from PIL import Image, ImageDraw
+
+        size = 512
+        scale = (size - 24) / self.sim.match_variant.arena_size
+        image = Image.new("RGB", (size, size), "#0e1725")
+        draw = ImageDraw.Draw(image)
+        for i in range(13):
+            offset = 12 + i * (size - 24) / 12
+            draw.line((12, offset, size - 12, offset), fill="#203044")
+            draw.line((offset, 12, offset, size - 12), fill="#203044")
+        draw.rectangle((12, 12, size - 12, size - 12), outline="#8196aa", width=2)
+
+        def point(position):
+            return size / 2 + position[0] * scale, size / 2 - position[2] * scale
+
+        for box in self.sim.obstacles:
+            x, y = point(box.position)
+            w, h = box.size[0] * scale / 2, box.size[2] * scale / 2
+            draw.rectangle((x-w, y-h, x+w, y+h), fill="#46576b", outline="#a2b5c5")
+        for agent in self.sim.agents:
+            if not agent.alive:
+                continue
+            x, y = point(agent.position)
+            angle = math.radians(agent.heading_deg)
+            color = tuple(round(255 * c) for c in agent.color_rgb)
+            draw.line((x, y, x+13*math.sin(angle), y-13*math.cos(angle)), fill=color, width=3)
+            draw.ellipse((x-6, y-6, x+6, y+6), fill=color, outline="white")
+        for shot in self.sim.projectiles:
+            x, y = point(shot.position)
+            draw.ellipse((x-2, y-2, x+2, y+2), fill="#ffe69a")
+        frame = np.asarray(image)
+        if self.render_mode == "rgb_array":
+            return frame
+        import matplotlib.pyplot as plt
+        if self._figure is None:
+            self._figure, ax = plt.subplots(figsize=(6, 6))
+            ax.axis("off")
+            self._artist = ax.imshow(frame)
+            plt.show(block=False)
+        self._artist.set_data(frame)
+        self._figure.canvas.draw_idle()
+        self._figure.canvas.flush_events()
+        return None
 
     def close(self) -> None:
+        if self._figure is not None:
+            import matplotlib.pyplot as plt
+            plt.close(self._figure)
+            self._figure = None
         self.sim.projectiles.clear()
         self.agents.clear()
 

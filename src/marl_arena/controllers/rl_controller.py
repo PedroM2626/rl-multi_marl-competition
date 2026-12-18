@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import warnings
 from functools import lru_cache
 from pathlib import Path
@@ -68,7 +69,7 @@ def make_networks(
             rounds=CONFIG.comm_rounds, mask_dead=CONFIG.comm_mask_dead,
         )
         critic = CentralizedCriticNetwork(global_dim, hidden, seed=seed + 1)
-    elif paradigm in {"CTDE", "CTDE-CAC"}:
+    elif paradigm in {"CTDE", "CTDE-CAC", "MAPPO"}:
         actor = ActorNetwork(local_dim, NUM_ACTIONS, hidden, seed=seed)
         critic = CentralizedCriticNetwork(global_dim, hidden, seed=seed + 1)
     elif paradigm == "CTE":
@@ -168,7 +169,7 @@ class RLTeamController(BaseTeamController):
             ppo_epochs=CONFIG.rl_ppo_epochs,
             batch_size=CONFIG.rl_batch_size,
             device=device,
-            gae_per_agent=CONFIG.rl_gae_per_agent,
+            gae_per_agent=paradigm == "MAPPO" or CONFIG.rl_gae_per_agent,
             update_minibatches=CONFIG.rl_update_minibatches,
             target_kl=CONFIG.rl_target_kl,
         )
@@ -237,13 +238,17 @@ class RLTeamController(BaseTeamController):
         self.training_enabled = enabled
 
     def update(self, transitions: List[TransitionRecord]) -> None:
+        # MAPPO uses a shared cooperative reward and each agent's own GAE trajectory.
+        team_reward = None
+        if self.paradigm == "MAPPO":
+            team_reward = sum(t.reward for t in transitions if t.team_name == self.team_name)
         for transition in transitions:
             if transition.team_name != self.team_name:
                 continue
             pending = self.pending_steps.pop(transition.agent_id, None)
             if pending is None:
                 continue
-            pending.reward = transition.reward
+            pending.reward = transition.reward if team_reward is None else team_reward
             pending.done = transition.done
             self.buffer.append(pending)
 
@@ -375,16 +380,24 @@ def _build_controller(team_name: str, paradigm: str, seed: int, device: object, 
     hidden = CONFIG.rl_hidden_dim
     if CONFIG.rl_param_target != 0:
         hidden = matched_hidden_dim(paradigm, CONFIG.rl_param_target)
+    settings = dict(FACTORISED_SETTINGS)
+    rate = float(os.environ.get(f"{paradigm}_LR", settings["learning_rate"]))
+    if not 0 < rate < 1:
+        raise ValueError(f"Invalid {paradigm}_LR")
+    settings["learning_rate"] = rate
     return QMixTeamController(
         team_name, paradigm=paradigm, rng_seed=seed, mixer_type=paradigm.lower(), hidden_dim=hidden,
-        gamma=CONFIG.rl_gamma, load_checkpoints=load_checkpoints, **FACTORISED_SETTINGS,
+        gamma=CONFIG.rl_gamma, load_checkpoints=load_checkpoints, **settings,
     )
 
 
-def finish_rl_episode(controllers: dict[str, RLTeamController]) -> dict[str, object]:
+def finish_rl_episode(controllers: dict[str, RLTeamController], final_features=None) -> dict[str, object]:
     stats: dict[str, object] = {}
     for team_name, controller in controllers.items():
-        result = controller.finish_episode()
+        if final_features and team_name in final_features:
+            result = controller.finish_episode(final_features[team_name])
+        else:
+            result = controller.finish_episode()
         if result is not None:
             stats[team_name] = result
     return stats

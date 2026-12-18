@@ -22,13 +22,14 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-TREES = {"exp1": ROOT, "exp2": ROOT / "ctde_arena", "exp3": ROOT}
+TREES = {"exp1": ROOT, "exp2": ROOT / "ctde_arena", "exp3": ROOT, "exp4": ROOT}
 # The arms each experiment names. A run whose summary names others was configured by the wrong file. `exp3` is
 # the value-factorised comparison of docs/08 § 8.16: it runs in the root tree, and it is the launcher -- not
 # that tree's .env, which belongs to experiment 1 -- that names its arms.
 TREE_ARMS = {"exp1": {"CTE", "DTE", "CTDE"}, "exp2": {"CTDE-VD", "CTDE-CAC", "CTDE-Comm"},
-             "exp3": {"QMIX", "VDN", "CTDE"}}
-EXPERIMENT_ENV = {"exp3": {"PARADIGM_CYCLE": "QMIX,VDN,CTDE"}}
+             "exp3": {"QMIX", "VDN", "CTDE"}, "exp4": {"MAPPO", "DTE", "CTDE"}}
+EXPERIMENT_ENV = {"exp3": {"PARADIGM_CYCLE": "QMIX,VDN,CTDE"},
+                  "exp4": {"PARADIGM_CYCLE": "MAPPO,DTE,CTDE"}}
 # The environment as the caller set it, taken before anything imports the engine. Importing
 # `marl_arena.config` (the runtime check below does) loads this tree's .env into os.environ, and a child
 # inheriting that cannot override it from its own .env: experiment 2 then trained experiment 1's arms

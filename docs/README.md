@@ -22,6 +22,7 @@ Read them in order if you want the full argument; jump directly if you only need
 | 10 | [Threats to validity](10_threats_to_validity.md) | Internal, construct, external and statistical validity — the limitations section |
 | 11 | [Code audit](11_code_audit.md) | Defects found by inspection and by execution, each with a reproduction command |
 | 12 | [Glossary and references](12_glossary_and_references.md) | Terminology, symbol table, bibliography |
+| 13 | [Follow-up study](13_followup.md) | Corrected targets, MAPPO, league protocol, power and release checks |
 
 ## Where the numbers come from
 

@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Arena MARL • Experimentos</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f7;color:#172736;font:15px system-ui}
+header{background:#102634;color:white;padding:32px max(5%,calc(50% - 550px))}
+small{color:#73d9be;letter-spacing:.18em;font-weight:700}
+h1{margin:10px 0;font-size:clamp(25px,4vw,39px)}h2{margin:0 0 16px;font-size:20px}
+main{max-width:1140px;padding:20px;margin:auto}
+section{background:white;border:1px solid #dce2e6;border-radius:16px;padding:clamp(14px,3vw,30px);margin:16px 0}
+.row{display:flex;gap:18px;align-items:center;flex-wrap:wrap}label,p,summary{color:#516476;line-height:1.6}
+select{font:inherit;color:#173349;background:white;border:1px solid #bbcbd2;border-radius:8px;padding:8px}
+svg{width:100%;max-height:340px}svg text{font:14px system-ui;fill:#4c6172}
+.legend{display:flex;gap:16px;flex-wrap:wrap;margin:10px 0}.legend b{border-left:5px solid;padding-left:9px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{text-align:center;padding:12px;border:3px solid white;border-radius:7px}
+th:first-child{text-align:left}.scroll{overflow:auto}summary{cursor:pointer}a{color:inherit}button{cursor:pointer}
+</style>
+<header><small>ARENA MARL　/　3 × 3 × 3</small><h1>Comparação de políticas</h1>
+Avaliação sem exploração · Treinamento em equipe</header>
+<main>
+<section><h2>Taxa de vitória ao longo do treino</h2>
+<div class="row"><label>Estudo <select id="study"></select></label><label>Semente <select id="seed"></select></label></div>
+<div id="curve"></div><p>O eixo horizontal mostra a fração do orçamento de treino. A média dá o mesmo peso a cada semente. A avaliação final usa 150 partidas por semente.</p></section>
+<section><h2>Desempenho contra adversários comuns</h2>
+<p>30 mil partidas históricas. Cada célula mostra a proporção de vitórias da linha quando a coluna também jogou. Uma terceira equipe pode vencer. Passe o cursor sobre a célula para ver as contagens.</p>
+<div class="scroll" id="grid"></div></section>
+<section><div class="row"><h2>Evolução na liga</h2><select aria-label="Liga" id="league"></select></div>
+<p id="note"></p><div id="elo"></div><details><summary>Vitórias contra fundadores congelados</summary><div class="scroll" id="eval"></div></details></section>
+<p>Fontes locais · study_jax_curves, cross_arena/blocks10.csv e campanhas da liga. <a href="08_results.md">Protocolo e limitações</a></p>
+</main>
+<script>
+const data=__DATA__,el=id=>document.getElementById(id)
+const pct=x=>(100*x).toFixed(1)+'%', colors=['#007867','#c14d21','#3958bd','#96539b','#a37800','#1875a6','#7f4544']
+function options(id,labels){el(id).replaceChildren(...labels.map(x=>new Option(x==='pilot'?'Piloto · 3 gerações':x,x)))}
+function chart(id,series,rating=false){
+ const values=Object.values(series).flatMap(Object.values)
+ const xs=[...new Set(Object.values(series).flatMap(Object.keys))].sort((a,b)=>a-b)
+ const lo=rating?Math.floor(Math.min(...values)/50)*50:0,hi=rating?Math.ceil(Math.max(...values)/50)*50:1
+ const fmt=v=>rating?v.toFixed(1):pct(v),x=i=>80+i*680/Math.max(1,xs.length-1),y=v=>238-212*(v-lo)/(hi-lo||1)
+ let svg='<svg viewBox="0 0 820 285" role="img" aria-label="'+(rating?'Elo por geração':'Vitórias por etapa')+'">',legend=''
+ for(let i=0;i<=4;i++){let v=lo+(hi-lo)*i/4;svg+='<path d="M80 '+y(v)+'H760" stroke="#dce5eb"/><text x="68" y="'+(y(v)+5)+'" text-anchor="end">'+fmt(v)+'</text>'}
+ xs.forEach((v,i)=>svg+='<text x="'+x(i)+'" y="268" text-anchor="middle">'+(rating?'G'+v:v+'%')+'</text>')
+ let rows=''
+ Object.entries(series).forEach(([name,points],j)=>{
+  const color=colors[j%colors.length],ids=xs.map((_,i)=>i).filter(i=>xs[i] in points)
+  legend+='<b style="border-color:'+color+'">'+name+'　'+fmt(points[xs[ids.at(-1)]])+'</b>'
+  svg+='<polyline fill="none" stroke="'+color+'" stroke-width="3" points="'+ids.map(i=>x(i)+','+y(points[xs[i]])).join(' ')+'"/>'
+  ids.forEach(i=>svg+='<circle r="5" fill="'+color+'" cx="'+x(i)+'" cy="'+y(points[xs[i]])+'"><title>'+name+' · '+fmt(points[xs[i]])+'</title></circle>')
+  rows+='<tr><th>'+name+'</th>'+xs.map(k=>'<td>'+(k in points?fmt(points[k]):'—')+'</td>').join('')+'</tr>'
+ })
+ el(id).innerHTML='<div class="legend">'+legend+'</div>'+svg+'</svg><details><summary>Valores por etapa</summary><div class="scroll"><table><tr><th>Política</th>'+xs.map(k=>'<th>'+k+(rating?'':'%')+'</th>').join('')+'</tr>'+rows+'</table></div></details>'
+}
+function curves(){
+ const s=data.studies[el('study').value],rows=el('seed').value==='Todas'?Object.values(s):[s[el('seed').value]],avg={}
+ for(const row of rows)for(const [arm,pts] of Object.entries(row)){
+  avg[arm]??={}
+  for(const [k,v] of Object.entries(pts))avg[arm][k]=(avg[arm][k]||0)+v/rows.length
+ }
+ chart('curve',avg)
+}
+function study(){options('seed',['Todas',...Object.keys(data.studies[el('study').value])]);curves()}
+function league(){
+ const name=el('league').value,l=data.leagues[name]
+ el('note').textContent=name==='pilot'?'Piloto técnico com uma partida por bloco e três por avaliação. Amostra insuficiente para classificar métodos.':'Elo durante o treino. Os adversários variam a cada bloco.'
+ chart('elo',l.elo,true)
+ el('eval').innerHTML='<table><tr><th>Política</th><th>Geração</th><th>Vitórias</th></tr>'+l.evaluation.map(r=>'<tr><th>'+r.policy+'</th><td>'+r.generation+'</td><td>'+r.wins+' / '+r.matches+'</td></tr>').join('')+'</table>'
+}
+const arms=Object.keys(data.pairs).sort()
+el('grid').innerHTML='<table><tr><th>Política</th>'+arms.map(a=>'<th>'+a+'</th>').join('')+'</tr>'+arms.map(a=>'<tr><th>'+a+'</th>'+arms.map(b=>{
+ if(a===b)return '<td>—</td>'
+ const [w,n]=data.pairs[a][b]
+ return '<td title="'+w+' / '+n+'" style="background:rgba(20,173,147,'+Math.max(.07,(w/n-.22)*3)+')">'+pct(w/n)+'</td>'
+}).join('')+'</tr>').join('')+'</table>'
+options('study',Object.keys(data.studies));options('league',Object.keys(data.leagues))
+el('study').onchange=study;el('seed').onchange=curves;el('league').onchange=league;study();league()
+</script></html>

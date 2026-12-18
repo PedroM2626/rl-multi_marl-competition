@@ -140,12 +140,12 @@ of them in the same place.
 | `python scripts/train_rl.py --seed S` | 1 | Headless JAX PPO training; seeded smoke path verified, and the full study re-trained on it ([§ 8.14](08_results.md#v3)) |
 | `python main.py` | 1 | Ursina 3D window, greedy policies loaded from `data/checkpoints/`; demo matches record under `data/demo/`, not the versioned metrics tree |
 | `python scripts/plot_metrics.py` | 1 | Reads `data/metrics/summary.json` → `exports/metrics/` |
-| `python -m pytest tests/ -q`<!--auto:cmd-exp1--> | 1 | 272 passed, 1 skipped (verified 2026-12-07) |
+| `python -m pytest tests/ -q`<!--auto:cmd-exp1--> | 1 | 273 passed, 1 skipped (verified 2026-12-18) |
 | `python scripts/check_runtime.py` | either | Refuses an interpreter that is not the JAX pin + Rust extension; campaign scripts call it through `scripts/_runtime.sh` |
 | `cd ctde_arena && python scripts/train_rl.py` | 2 | Same, plus MLflow scalar and checkpoint-artefact logging |
 | `cd ctde_arena && mlflow ui --backend-store-uri file:./mlruns` | 2 | Tracking UI |
 | `cd ctde_arena && python main.py` | 2 | 3D window for the CTDE variants |
-| `cd ctde_arena && python -m pytest tests/ -q`<!--auto:cmd-exp2--> | 2 | 90 passed, 1 skipped (verified 2026-12-07) |
+| `cd ctde_arena && python -m pytest tests/ -q`<!--auto:cmd-exp2--> | 2 | 90 passed, 1 skipped (verified 2026-12-18) |
 | `docker build -t ctde-arena -f ctde_arena/Dockerfile . && docker run --rm -v ${PWD}/ctde_arena/data:/repo/ctde_arena/data -v ${PWD}/ctde_arena/mlruns:/repo/ctde_arena/mlruns ctde-arena` | 2 | Containerised training; built from the repository root because the engine is shared |
 | `bash scripts/run_item16_campaign.sh` | both | docs/11 item 16 as a resumable queue: the v3 checkpoints on the round-robin, random and scripted scales (66, 9 and 13 min), then `SPAWN_CYCLE_PER_MATCH` and `ARENA_LAYOUT=symmetric` one at a time at seeds 1-10 (83.7 and 151.2 min at four concurrent replicates), then versioning their checkpoints ([§ 8.14](08_results.md#which-remedy)) |
 | `bash scripts/run_item19_campaign.sh` | root | docs/11 item 19 as a resumable queue: QMIX / VDN / CTDE with parameters matched to 74,506 (158.8 min at four concurrent replicates) and at width 128 (135.9 min), then the JAX study retrained with valid learning-curve points (104.9 min; experiment 2 under `ctde_arena/data/runs_jax_curves`), then versioning the QMIX checkpoints ([§ 8.16](08_results.md#qmix-benchmark), [§ 8.1](08_results.md#learning-curves)) |
@@ -268,9 +268,9 @@ used to be typed, and went stale with every new test:
 <!--auto:pytest-block-->
 ```
 $ python -m pytest tests/ -q
-272 passed, 1 skipped in 253.93s
+273 passed, 1 skipped in 242.30s
 $ cd ctde_arena && python -m pytest tests/ -q
-90 passed, 1 skipped in 40.15s
+90 passed, 1 skipped in 33.56s
 ```
 <!--/auto-->
 
@@ -298,8 +298,8 @@ previous implementation recorded:
 
 | Tree | Statements | Missing | Statement | Branch | Runtime measured |
 |---|---:|---:|---:|---:|---|
-| Experiment 1<!--auto:cov-exp1--> | 3,075 | 256 | **92 %** | **82 %** | JAX/Rust |
-| Experiment 2 (`ctde_arena/`)<!--auto:cov-exp2--> | 3,075 | 1231 | **60 %** | **49 %** | JAX/Rust |
+| Experiment 1<!--auto:cov-exp1--> | 3,146 | 268 | **91 %** | **82 %** | JAX/Rust |
+| Experiment 2 (`ctde_arena/`)<!--auto:cov-exp2--> | 3,146 | 1295 | **59 %** | **48 %** | JAX/Rust |
 | Experiment 1 | 1,548 | 91 | 94 % | — | PyTorch, historical |
 | Experiment 2 (`ctde_arena/`) | 1,660 | 187 | 89 % | — | PyTorch, historical |
 
@@ -345,7 +345,7 @@ end of that section on coverage not being correctness.
 |---|---|
 | `suite (experiment 1/2, py3.10/3.11)` | `pytest tests/ -q` in each tree on two Python versions, then branch + statement coverage of `src/marl_arena` with `--fail-under=83` in experiment 1 and `57` in experiment 2, whose suite measures the whole shared engine but exercises only its own arms (59 % measured; the QMIX, PettingZoo and league modules are covered by the root suite alone) |
 | `native extension parity` | builds `native/arena_core` with maturin and Rust, asserts the extension imports, and runs `tests/test_native_parity.py` so the test cannot skip |
-| `docker image builds` | `docker build` of `ctde_arena/` and an import smoke test inside the container |
+| `docker image builds` | `docker build` of `ctde_arena/` and a 110-step training and reload check inside the container |
 | `suite (windows, py3.11)` | the root suite on Windows, where A-42's path bug lived |
 | `documentation and derived-artefact gates` | tree parity; documentation cross-references; regenerate `docs/09` § 9.7 and fail on a diff; re-derive **every** pooled round-robin report from its committed CSV and every absolute-strength summary from its own `matches.csv`, and fail on a diff; `bash -n` every campaign script; and check that `results/dependency_audit.json` covers exactly the pins of `requirements-measured.lock.txt` |
 
@@ -379,7 +379,7 @@ that the environment that would reproduce *the numbers* is not reachable from a 
 re-running the study. It excludes `ursina`, so `test_render.py`'s capture case skips for the same reason it
 skips on the host (a runner has no libGL, and a half-installed Panda3D would fail rather than skip). It
 never trains a campaign: the fastest training test in either suite is a 4,000-step update, the native job
-plays a 32-step parity test, and the Docker job imports the engine rather than running it. The Rust and
+plays a 32-step parity test, and the Docker job trains for 110 steps and checks the saved weights. The Rust and
 Docker jobs prove the artefacts build and import; they do not replace a measured run on the repository
 runtime, which `scripts/_runtime.sh` enforces for campaigns.
 
@@ -662,7 +662,25 @@ inclination to replay 4,500 matches.
 
 ## 9.7 Artefact inventory
 
-Every versioned experiment artefact (891 files), with SHA-256 for integrity checking. Regenerate this section with `python scripts/report_inventory.py`; it is built from `git ls-files`, so it cannot drift from what is actually committed, and each hash is of the blob Git stores rather than of the file on disk — a text artefact checked out with CRLF on Windows hashes differently from the same committed bytes on Linux, and a reader on any platform should be able to reproduce this column.
+Every versioned experiment artefact (904 files), with SHA-256 for integrity checking. Regenerate this section with `python scripts/report_inventory.py`; it is built from `git ls-files`, so it cannot drift from what is actually committed, and each hash is of the blob Git stores rather than of the file on disk — a text artefact checked out with CRLF on Windows hashes differently from the same committed bytes on Linux, and a reader on any platform should be able to reproduce this column.
+
+**Follow-up study.** Re-measured JAX curves, the A-64 learning-rate screen and league pilot. Full-budget runs are reported separately from pilots (docs/13).
+
+| Path | Bytes | SHA-256 |
+|---|---:|---|
+| `results/followup/exp1_curves.json` | 3,187 | `f24ecdd6ff7b49d8c9420b800654328a27591007ccd61882a83ccf56ef8d832b` |
+| `results/followup/exp2_curves.json` | 3,330 | `fbadf0600b9233066a6ac96af1a36e70599000abdd20b019e5ec0179cfef6ca2` |
+| `results/followup/pilot/blocks.json` | 2,036 | `2beacac517c1e5fdf3d0ff304a0c70bd3cc117b581aa58072c68bc3630b62c42` |
+| `results/followup/pilot/elo_history.csv` | 856 | `9969c490f277d5aa66773e2774ca98efad57b5e08bd6287db24c2b5b561292c4` |
+| `results/followup/pilot/evaluation.json` | 800 | `634b312090359d3a19467ff1bcb211fb1ba2995b11b6167d52129f14418114de` |
+| `results/followup/pilot/leaderboard.json` | 933 | `6173d74d385195f58347b5b54feb7e15eb2fb3e6f7fdf073c0ca9b47e33b521f` |
+| `results/followup/pilot/nash_equilibrium.json` | 211 | `4aba060b517b024ea82e475c14c1263a3ef10a118e78a7ec6dc664d34bf2b9f5` |
+| `results/followup/pilot/pairs.json` | 1,978 | `ee38bc331097ea8d9d53f1d2f408aee15b5d3ed6012f18f0abe6f27a91d537c0` |
+| `results/followup/selection.json` | 118 | `13d821ab087bc36b36f080fa0cc10b1c40e729ee0f9bc4ad82c2bb3c9b9f05f7` |
+| `results/followup/validation_0.00025/per_seed_metrics.csv` | 922 | `871474e3d0ed79d3d0a84b127e4140fd565e8a5d0cf5ff32c831b8d7a2872a54` |
+| `results/followup/validation_0.00025/protocol.json` | 269 | `7a8d5762f51b34c4b43ba9a944f8252e8606305b83fda2bd6bfce5970a6130cc` |
+| `results/followup/validation_0.0005/per_seed_metrics.csv` | 922 | `6b24608a248d799cbc4bd62cf56060b1698691aa0406e323942a2208be9bf36d` |
+| `results/followup/validation_0.0005/protocol.json` | 267 | `b1d664bfd50c018f103195452643b1b08d778750899b5b1f790887e34f7771b0` |
 
 **Promoted replicate.** The artefacts that match the current code. Chosen by `promote_run.py --seed median`, which is the replicate with the least L1 distance to the per-arm study means; `PROVENANCE.json` records the choice and the full run summary behind it.
 

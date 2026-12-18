@@ -1996,10 +1996,10 @@ directory stays the earlier mechanics check; running a full study-scale league c
 
 ## QMIX and VDN bootstrap from stale state at timeout <a name="timeout-bootstrap"></a>
 
-**A-64 · MED · OPEN**
+**A-64 · MED · FIXED**
 
 A-61 enabled bootstrapping for survivors. On ordinary steps, `QMixTeamController.update` gets the next
-observation from the next decision. At timeout there is no next decision. `finish_episode` copies
+observation from the next decision. At timeout there is no next decision. Before the fix, `finish_episode` copied
 `_prev_step` into both sides of the transition, including the alive mask. A last-step casualty can
 therefore still contribute to the surviving team's target. The existing truncation test checks the
 done flag and a mask with three survivors, so it misses a change in state.
@@ -2026,6 +2026,6 @@ for team in ("Team 1", "Team 2"):
 ```
 
 Both mixers returned `0.0 True 0.09528067` after the paradigm name on Windows with Python 3.10.11.
-The last number should be zero. Pass the final snapshot through the same feature builder used for
-decisions without sampling another action. Test a timeout with movement and one with a last-step death
-before repeating item 19. The effect on win rates has not been measured.
+After the fix, both returned `0.0 False 0.0`. The arena encodes the final snapshot with the same feature
+builder used for decisions without sampling another action. The controller tests cover movement and a
+last-step casualty. The effect on win rates has not been isolated.

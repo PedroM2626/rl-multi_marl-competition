@@ -10,6 +10,10 @@ itself the measurement.
 > formalisation, architectures, optimisation, protocol, results with confidence intervals and power
 > analysis, reproducibility, limitations, and a 63-item code audit. This file is the quick start.
 
+[Research dashboard](docs/dashboard.html) · [Follow-up protocol, evidence and limitations](docs/13_followup.md)
+
+Open the downloaded dashboard in a browser. It works offline.
+
 ## Documentation
 
 | If you want to… | Read |
@@ -44,7 +48,7 @@ Honest summary of what is finished and what is not:
 | Checkpoints committed | yes — newly versioned, and loadable by the current code | yes, re-promoted from the study |
 | Historical PyTorch training replay | verified | verified with `--no-mlflow` |
 | Current JAX/Rust training replay | the whole study re-trained on it, 10 seeds ([§ 8.14](docs/08_results.md#v3)): the null reproduces, the leader changes | same |
-| QMIX / VDN value factorisation | In the [published comparison](docs/08_results.md#qmix-benchmark) (10 seeds × 500k steps), CTDE's lead cleared Bonferroni only at width 128. QMIX and VDN did not separate. These untuned runs predate the A-61 target fixes. [A-64](docs/11_code_audit.md#timeout-bootstrap) remains open before a rerun. | shared |
+| QMIX / VDN value factorisation | In the [published comparison](docs/08_results.md#qmix-benchmark) (10 seeds × 500k steps), CTDE's lead cleared Bonferroni only at width 128. QMIX and VDN did not separate. These untuned runs predate the A-61 target fixes. [A-64](docs/11_code_audit.md#timeout-bootstrap) now uses post-action observations at timeout. | shared |
 | Structured league (Elo, payoff matrix, PFSP, Nash solver) | The script now carries weights across generations, trains exploiters and freezes anchors. The [committed run](docs/08_results.md#league-benchmark) tested ratings over untrained controllers. A full training campaign is pending. | shared |
 | Study with every docs/10 remedy on (v3) | 10 seeds × 500k steps: between-seed SD halved for all six arms, CTDE above CTE on all ten seeds (*p* = 0.002) ([§ 8.14](docs/08_results.md#v3)) | 10 seeds, nothing separates |
 | Which remedy does it | `SPAWN_CYCLE_PER_MATCH` and `ARENA_LAYOUT=symmetric` one at a time, 10 seeds each, then the same checkpoints re-read with the key flipped in the evaluation only: both act through the held-out readout, neither through training ([§ 8.14](docs/08_results.md#which-remedy)) | same |
@@ -63,9 +67,9 @@ Honest summary of what is finished and what is not:
 | Study re-measured at the shipped step budget | the same twenty replicates trained to 3,000,000 steps instead of 500,000: the lead changes hands in **both** experiments (CTDE 0.429 overtakes DTE; CTDE-Comm 0.395 takes first while CTDE-VD falls to last) and no paired comparison clears the corrected bar ([§ 8.13](docs/08_results.md#budget-3m)) | same |
 | Dependency audit | The measured PyTorch lock has recorded advisories and is kept for historical reproduction ([§ 9.10](docs/09_reproducibility.md#dependency-audit)); the runtime requirements are audited and CI-gated too, with 0 advised pins since `python-dotenv`, `pytest` and `mlflow` were upgraded ([§ 9.10](docs/09_reproducibility.md#runtime-dependency-audit)) | same |
 | Gameplay clips of the trained policies | yes (`docs/assets/`) | yes |
-| Current tests<!--auto:readme-status--> | 272 passed, 1 skipped, **92 %** statements / **82 %** branches | 90 passed, 1 skipped, **60 %** statements / **49 %** branches |
+| Current tests<!--auto:readme-status--> | 273 passed, 1 skipped, **91 %** statements / **82 %** branches | 90 passed, 1 skipped, **59 %** statements / **48 %** branches |
 | Continuous integration | both suites on Ubuntu (Python 3.10 and 3.11) and Windows, a Rust parity job that cannot skip, a Docker build, tree parity, documentation links, inventory and pooled/absolute re-derivation, artefact-path portability, campaign-script syntax — and the re-derivation gate is what caught [A-42](docs/11_code_audit.md#a-committed-artefact-recorded-windows-paths) ([§ 9.4](docs/09_reproducibility.md#continuous-integration)) | same jobs |
-| Docker | n/a | built and import-smoke-tested in CI; **no end-to-end training run recorded** |
+| Docker | n/a | 110-step training, MLflow logging and checkpoint reload verified |
 
 Seven defects documented in the audit were **fixed** during this work, and each changed what the results
 mean:
@@ -96,8 +100,7 @@ Still open, and load-bearing for how the results may be read: the study is **und
 margin** (~47 to ~939 replicates, [§ 8.1](docs/08_results.md#power-analysis)), a quarter of replicates
 decide matches on the 90 s clock rather than by eliminations
 ([§ 8.1](docs/08_results.md#two-regimes)), one replicate in sixty reads out as a never-fires policy
-([§ 8.1](docs/08_results.md#leave-one-out)), and the `ctde_arena/` Docker image is built and
-import-smoke-tested in CI but has no end-to-end training run recorded. The published PyTorch study has now
+([§ 8.1](docs/08_results.md#leave-one-out)). The published PyTorch study has now
 been re-read under the cycled readout (`results/readout_remedies/study_cycled`), confirming that slot bias was ~70 %
 of its observed variance (mean SD falls from 0.178 to 0.101, *p* = 0.0014), while binomial match noise accounts for
 ~0.037 and run-to-run training variance is 0.094 ([§ 8.14](docs/08_results.md#which-remedy); [docs/11 item 17](docs/11_code_audit.md)).
@@ -474,10 +477,8 @@ docker build -t ctde-arena -f ctde_arena/Dockerfile .
 docker run --rm -v ${PWD}/ctde_arena/data:/repo/ctde_arena/data -v ${PWD}/ctde_arena/mlruns:/repo/ctde_arena/mlruns ctde-arena
 ```
 
-The image installs OpenGL/X11 libraries but defaults to headless training. CI now builds it and imports
-the engine inside the container; **no end-to-end training run inside the image has been recorded**, and
-every number in the documentation was produced on the host. Treat the Dockerfile's training path as
-unverified until such a run is committed.
+The image defaults to headless training. Run `docker run --rm ctde-arena python scripts/smoke_training.py`
+to train and verify restored actor and critic weights in temporary storage. The published study ran on the host.
 
 ## License
 

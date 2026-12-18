@@ -132,7 +132,10 @@ def test_env_with_obstacle_rays() -> None:
 
 
 def test_env_multi_step_loop() -> None:
-    env = ArenaParallelEnv(seed=101)
+    env = ArenaParallelEnv(seed=101, render_mode="rgb_array")
+    frame = env.render()
+    assert frame.shape == (512, 512, 3) and frame.dtype == np.uint8
+    assert np.ptp(frame) > 0
     obs, _ = env.reset()
 
     for step in range(15):
@@ -143,6 +146,7 @@ def test_env_multi_step_loop() -> None:
         for agent in env.agents:
             assert not terms[agent]
             assert not truncs[agent]
+    assert not np.array_equal(frame, env.render())
     env.close()
 
 

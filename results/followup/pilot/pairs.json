@@ -1,0 +1,122 @@
+[
+  {
+    "a": "main_vdn",
+    "b": "main_qmix",
+    "score": 0.0,
+    "matches": 6.0
+  },
+  {
+    "a": "main_qmix",
+    "b": "main_vdn",
+    "score": 6.0,
+    "matches": 6.0
+  },
+  {
+    "a": "main_vdn",
+    "b": "main_ctde",
+    "score": 1.0,
+    "matches": 6.0
+  },
+  {
+    "a": "main_ctde",
+    "b": "main_vdn",
+    "score": 5.0,
+    "matches": 6.0
+  },
+  {
+    "a": "main_qmix",
+    "b": "main_ctde",
+    "score": 6.5,
+    "matches": 9.0
+  },
+  {
+    "a": "main_ctde",
+    "b": "main_qmix",
+    "score": 2.5,
+    "matches": 9.0
+  },
+  {
+    "a": "main_qmix",
+    "b": "anchor_main_qmix_g2",
+    "score": 0.0,
+    "matches": 2.0
+  },
+  {
+    "a": "anchor_main_qmix_g2",
+    "b": "main_qmix",
+    "score": 2.0,
+    "matches": 2.0
+  },
+  {
+    "a": "main_ctde",
+    "b": "anchor_main_qmix_g2",
+    "score": 0.0,
+    "matches": 2.0
+  },
+  {
+    "a": "anchor_main_qmix_g2",
+    "b": "main_ctde",
+    "score": 2.0,
+    "matches": 2.0
+  },
+  {
+    "a": "anchor_main_qmix_g2",
+    "b": "main_vdn",
+    "score": 1.0,
+    "matches": 1.0
+  },
+  {
+    "a": "main_vdn",
+    "b": "anchor_main_qmix_g2",
+    "score": 0.0,
+    "matches": 1.0
+  },
+  {
+    "a": "anchor_main_qmix_g2",
+    "b": "exploiter_main_qmix_g2",
+    "score": 1.0,
+    "matches": 1.0
+  },
+  {
+    "a": "exploiter_main_qmix_g2",
+    "b": "anchor_main_qmix_g2",
+    "score": 0.0,
+    "matches": 1.0
+  },
+  {
+    "a": "main_vdn",
+    "b": "exploiter_main_qmix_g2",
+    "score": 0.0,
+    "matches": 1.0
+  },
+  {
+    "a": "exploiter_main_qmix_g2",
+    "b": "main_vdn",
+    "score": 1.0,
+    "matches": 1.0
+  },
+  {
+    "a": "exploiter_main_qmix_g2",
+    "b": "main_ctde",
+    "score": 1.0,
+    "matches": 1.0
+  },
+  {
+    "a": "main_ctde",
+    "b": "exploiter_main_qmix_g2",
+    "score": 0.0,
+    "matches": 1.0
+  },
+  {
+    "a": "exploiter_main_qmix_g2",
+    "b": "main_qmix",
+    "score": 1.0,
+    "matches": 1.0
+  },
+  {
+    "a": "main_qmix",
+    "b": "exploiter_main_qmix_g2",
+    "score": 0.0,
+    "matches": 1.0
+  }
+]

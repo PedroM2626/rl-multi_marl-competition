@@ -90,6 +90,7 @@ def main() -> None:
             }
         )
         if mlflow is not None:
+            mlflow.log_metric("matches", simulation.match_index, step=simulation.total_env_steps)
             for team_name, stats in summary.items():
                 slug = team_name.lower().replace(" ", "_")
                 step = simulation.total_env_steps
@@ -121,7 +122,7 @@ def main() -> None:
                     for plot_path in exported_paths:
                         mlflow.log_artifact(str(plot_path), artifact_path="plots")
 
-            if simulation.total_env_steps - last_logged_steps >= CONFIG.rl_log_every_steps:
+            if simulation.match_index == 1 or simulation.total_env_steps - last_logged_steps >= CONFIG.rl_log_every_steps:
                 last_logged_steps = simulation.total_env_steps
                 log_entry(final=False)
 
@@ -133,43 +134,46 @@ def main() -> None:
 
             simulation.reset_match()
 
+    def finalize() -> Path:
+        save_rl_checkpoints(simulation.controllers)
+        if last_logged_steps != simulation.total_env_steps:
+            log_entry(final=True)
+        else:
+            training_log[-1]["final"] = True
+        log_path = CONFIG.rl_checkpoint_dir / "training_log.json"
+        with log_path.open("w", encoding="utf-8") as handle:
+            json.dump(
+                {
+                    "seed": seed,
+                    "target_steps": target_steps,
+                    "completed_steps": simulation.total_env_steps,
+                    "matches_played": simulation.match_index,
+                    "entries": training_log,
+                },
+                handle,
+                indent=2,
+            )
+        return log_path
+
     if mlflow is None:
         run_loop()
+        log_path = finalize()
     else:
+        from marl_arena.runtime import runtime_provenance
+
         with mlflow.start_run(run_name=f"ppo_seed{seed}") as run:
-            for key, value in vars(CONFIG).items():
-                if isinstance(value, (int, float, str, bool)):
-                    mlflow.log_param(key, value)
-            mlflow.log_param("seed", seed)
-            mlflow.log_param("from_scratch", args.from_scratch)
-            mlflow.set_tag("domain_randomization", str(simulation.domain_randomization))
-            mlflow.set_tag("device", str(CONFIG.rl_device))
-
+            mlflow.log_params({key: value for key, value in vars(CONFIG).items()
+                               if isinstance(value, (int, float, str, bool))})
+            mlflow.log_params({"seed": seed, "from_scratch": args.from_scratch,
+                               "target_steps": target_steps, "rotation": simulation.paradigm_rotation})
+            mlflow.set_tags({"domain_randomization": str(simulation.domain_randomization),
+                             "device": str(CONFIG.rl_device)})
+            mlflow.log_dict(runtime_provenance(PROJECT_ROOT), "runtime.json")
+            print(f"MLflow run {run.info.run_id}")
             run_loop()
-
-            save_rl_checkpoints(simulation.controllers)
-            # The in-loop logger only fires at a match boundary and only every RL_LOG_EVERY_STEPS, so
-            # with a 50k cadence and a 100k budget it fired once and the final policy was never logged.
-            log_entry(final=True)
+            log_path = finalize()
             mlflow.log_artifacts(str(CONFIG.rl_checkpoint_dir), artifact_path="checkpoints")
-
-
-    save_rl_checkpoints(simulation.controllers)
-    log_path = CONFIG.rl_checkpoint_dir / "training_log.json"
-    with log_path.open("w", encoding="utf-8") as handle:
-        json.dump(
-            {
-                "seed": seed,
-                "target_steps": target_steps,
-                "completed_steps": simulation.total_env_steps,
-                "matches_played": simulation.match_index,
-                "entries": training_log,
-            },
-            handle,
-            indent=2,
-        )
-    if mlflow is not None:
-        mlflow.log_artifact(str(log_path), artifact_path="logs")
+            mlflow.log_artifact(str(log_path), artifact_path="logs")
     print(f"Training finished at {simulation.total_env_steps:,} steps | log: {log_path}")
 
 

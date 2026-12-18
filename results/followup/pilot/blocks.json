@@ -1,0 +1,122 @@
+[
+  {
+    "generation": 1,
+    "policy": "main_qmix",
+    "slot": "Team 2",
+    "opponents": [
+      "main_ctde",
+      "main_vdn"
+    ],
+    "games": 1,
+    "steps": 97,
+    "paradigm": "QMIX"
+  },
+  {
+    "generation": 1,
+    "policy": "main_vdn",
+    "slot": "Team 3",
+    "opponents": [
+      "main_ctde",
+      "main_qmix"
+    ],
+    "games": 1,
+    "steps": 128,
+    "paradigm": "VDN"
+  },
+  {
+    "generation": 1,
+    "policy": "main_ctde",
+    "slot": "Team 1",
+    "opponents": [
+      "main_vdn",
+      "main_qmix"
+    ],
+    "games": 1,
+    "steps": 195,
+    "paradigm": "CTDE"
+  },
+  {
+    "generation": 2,
+    "policy": "main_qmix",
+    "slot": "Team 3",
+    "opponents": [
+      "main_ctde",
+      "main_vdn"
+    ],
+    "games": 1,
+    "steps": 207,
+    "paradigm": "QMIX"
+  },
+  {
+    "generation": 2,
+    "policy": "main_vdn",
+    "slot": "Team 1",
+    "opponents": [
+      "main_qmix",
+      "main_ctde"
+    ],
+    "games": 1,
+    "steps": 140,
+    "paradigm": "VDN"
+  },
+  {
+    "generation": 2,
+    "policy": "main_ctde",
+    "slot": "Team 2",
+    "opponents": [
+      "main_qmix",
+      "main_vdn"
+    ],
+    "games": 1,
+    "steps": 104,
+    "paradigm": "CTDE"
+  },
+  {
+    "generation": 3,
+    "policy": "main_qmix",
+    "slot": "Team 1",
+    "opponents": [
+      "main_ctde",
+      "anchor_main_qmix_g2"
+    ],
+    "games": 1,
+    "steps": 439,
+    "paradigm": "QMIX"
+  },
+  {
+    "generation": 3,
+    "policy": "main_vdn",
+    "slot": "Team 2",
+    "opponents": [
+      "exploiter_main_qmix_g2",
+      "anchor_main_qmix_g2"
+    ],
+    "games": 1,
+    "steps": 23,
+    "paradigm": "VDN"
+  },
+  {
+    "generation": 3,
+    "policy": "main_ctde",
+    "slot": "Team 3",
+    "opponents": [
+      "anchor_main_qmix_g2",
+      "main_qmix"
+    ],
+    "games": 1,
+    "steps": 114,
+    "paradigm": "CTDE"
+  },
+  {
+    "generation": 3,
+    "policy": "exploiter_main_qmix_g2",
+    "slot": "Team 1",
+    "opponents": [
+      "main_ctde",
+      "main_qmix"
+    ],
+    "games": 1,
+    "steps": 331,
+    "paradigm": "QMIX"
+  }
+]

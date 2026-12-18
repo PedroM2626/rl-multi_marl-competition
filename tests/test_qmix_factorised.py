@@ -189,10 +189,12 @@ def test_finish_episode_truncation_bootstraps_while_elimination_is_terminal() ->
         TransitionRecord(agent_id="1-3", team_name="Team 1", reward=0.1, done=False),
     ])
     # Match ends by timeout with survivors -> truncation (`done=False`), not terminal.
-    ctrl.finish_episode()
+    final_obs = step_a["obs"] * 2
+    final_obs[2] = 0
+    ctrl.finish_episode((final_obs, step_a["state"] * 2, np.array([1., 1., 0.])))
     assert len(ctrl.buffer) == 1
     assert ctrl.buffer.dones[0] == 0.0
-    np.testing.assert_array_equal(ctrl.buffer.next_masks[0], np.array([1.0, 1.0, 1.0], dtype=np.float32))
+    np.testing.assert_array_equal(ctrl.buffer.next_masks[0], np.array([1.0, 1.0, 0.0], dtype=np.float32))
     assert ctrl._pending_step is None
 
     # Full elimination -> terminal (`done=True`) with zeroed next_mask.

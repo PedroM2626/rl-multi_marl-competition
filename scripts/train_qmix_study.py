@@ -129,9 +129,6 @@ def train_single_seed(seed: int, steps: int, eval_matches: int, out_dir: Path) -
             if sim.total_env_steps >= steps:
                 break
         sim.finish_match()
-        for ctrl in controllers.values():
-            if hasattr(ctrl, "finish_episode"):
-                ctrl.finish_episode()
 
     train_duration = time.time() - start_time
     print(f"Seed {seed}: completed {sim.total_env_steps} steps ({matches_played} matches) in {train_duration:.1f}s")

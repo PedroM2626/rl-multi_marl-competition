@@ -72,7 +72,12 @@ def test_arena_with_heterogeneous_controllers() -> None:
     assert len(controllers["Team 2"].buffer) > 0
 
     # Finish episode and collect stats
-    stats_qmix = controllers["Team 1"].finish_episode()
-    stats_vdn = controllers["Team 2"].finish_episode()
+    sim.finish_match()
+    stats_qmix = sim.last_ppo_stats["Team 1"]
+    stats_vdn = sim.last_ppo_stats["Team 2"]
+    for team in ("Team 1", "Team 2"):
+        ctrl = controllers[team]
+        expected = ctrl.build_global_features(sim.build_snapshots(), sim.match_variant.arena_size / 2, {}, 0)
+        np.testing.assert_allclose(ctrl.buffer.next_states[14], expected, atol=1e-6)
     assert "loss" in stats_qmix
     assert "buffer_size" in stats_vdn

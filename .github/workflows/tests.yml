@@ -133,6 +133,9 @@ jobs:
       - name: The image imports the engine
         run: docker run --rm ctde-arena python -c "import marl_arena, numpy, jax; print(marl_arena.__file__)"
 
+      - name: Train and reload three policies with MLflow
+        run: docker run --rm ctde-arena python scripts/smoke_training.py
+
   windows:
     name: suite (windows, py3.11)
     runs-on: windows-latest
@@ -215,6 +218,11 @@ jobs:
 
       - name: The documented test totals are what the suites collect
         run: python scripts/update_doc_counts.py --check
+
+      - name: Official PettingZoo parallel API and determinism checks
+        run: |
+          pip install -r requirements-pettingzoo.txt
+          python scripts/check_pettingzoo.py
 
       - name: Campaign scripts at least parse
         run: |

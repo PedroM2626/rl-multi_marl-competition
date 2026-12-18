@@ -1,0 +1,17 @@
+{
+  "settings": {
+    "QMIX_LR": "0.0005",
+    "VDN_LR": "0.0005",
+    "RL_PARAM_TARGET": "0",
+    "RL_HIDDEN_DIM": "128",
+    "SPAWN_CYCLE_PER_MATCH": "true"
+  },
+  "steps": 20000,
+  "matches": 30,
+  "seeds": [
+    101,
+    102,
+    103
+  ],
+  "experiment": "exp3"
+}

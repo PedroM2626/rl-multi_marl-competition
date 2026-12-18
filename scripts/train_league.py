@@ -140,7 +140,11 @@ def run_league_campaign(
     matches_per_gen: int,
     seed: int,
     out_dir: Path,
+    steps_per_main: int = 0,
+    eval_matches: int = 0,
 ) -> LeagueManager:
+    if generations < 1 or matches_per_gen < 1 or steps_per_main < 0 or eval_matches < 0:
+        raise ValueError("Invalid league budget")
     out_dir.mkdir(parents=True, exist_ok=True)
     device = resolve_device()
     league = LeagueManager(seed=seed)
@@ -164,9 +168,13 @@ def run_league_campaign(
         pol.params = extract_policy_params(ctrl)
         league.add_policy(pol)
 
+    founders = deepcopy(league.policies)
+    blocks = []
+    evaluations = []
     elo_history_rows: List[Dict[str, Any]] = []
 
-    print(f"Starting League Training Campaign: {generations} generations x {matches_per_gen} matches...")
+    budget_label = f"{steps_per_main} steps per main" if steps_per_main else f"{matches_per_gen} matches per block"
+    print(f"League campaign with {generations} generations, {budget_label}")
     start_time = time.time()
 
     for gen in range(1, generations + 1):
@@ -201,11 +209,14 @@ def run_league_campaign(
                 controllers=controllers,
             )
 
-            for _ in range(matches_per_gen):
+            budget = (gen * steps_per_main // generations - (gen - 1) * steps_per_main // generations)
+            games = 0
+            while (sim.total_env_steps < budget if steps_per_main else games < matches_per_gen):
+                games += 1
                 sim.reset_match()
                 while not sim._is_match_finished():
                     sim.step(0.05)
-                sim.finish_match()
+                result = sim.finish_match()
 
                 team_alive = sim.live_team_counts()
                 kills = {
@@ -215,14 +226,44 @@ def run_league_campaign(
                 scores = {team: (team_alive[team], kills[team]) for team in TEAM_NAMES}
                 ordered_teams = list(TEAM_NAMES)
                 ranks = _compute_tied_ranks(scores, ordered_teams)
+                if result.winner_team == "draw" and ranks.count(1) == 1:
+                    ranks = [1] * len(ordered_teams)
                 participant_ids = [slot_to_policy[team].policy_id for team in ordered_teams]
                 league.record_match_result(participant_ids, ranks)
 
             # Persist updated weights of the focal learner back into the league
-            focal.params = extract_policy_params(controllers[slot_order[0]])
+            learner = controllers[slot_order[0]]
+            focal.params = extract_policy_params(learner)
+            folder = out_dir / f"generation_{gen}" / focal.policy_id
+            folder.mkdir(parents=True, exist_ok=True)
+            learner.save(folder)
+            blocks.append(dict(generation=gen, policy=focal.policy_id, slot=slot_order[0],
+                               opponents=[p.policy_id for p in opponents], games=games,
+                               steps=sim.total_env_steps, paradigm=learner.paradigm))
+            (out_dir / "blocks.json").write_text(json.dumps(blocks, indent=2))
+
+        # Frozen readout against identical, never-updated opponents at each generation.
+        if eval_matches:
+            for pid in founders:
+                lineup = {p.team_name: instantiate_controller_for_policy(
+                    league.policies[key] if key == pid else p, seed + i, device, frozen=True)
+                    for i, (key, p) in enumerate(founders.items())}
+                for policy in lineup.values():
+                    # PPO's frozen-training mode samples, evaluation must be greedy.
+                    policy.frozen = False
+                arena = ArenaSimulation(seed=seed + 9000, controllers=lineup, domain_randomization=False,
+                                        load_checkpoints=False)
+                wins = 0
+                for _ in range(eval_matches):
+                    arena.reset_match()
+                    while not arena.step(0.05):
+                        pass
+                    wins += arena.finish_match().winner_team == founders[pid].team_name
+                evaluations.append(dict(generation=gen, policy=pid, wins=wins, matches=eval_matches))
+            (out_dir / "evaluation.json").write_text(json.dumps(evaluations, indent=2))
 
         # Periodic branching: freeze a historical anchor and spawn a trainable exploiter from the leader
-        if gen % 2 == 0:
+        if gen % 2 == 0 and gen < generations:
             main_board = [p for p in league.leaderboard() if p.role == "main_agent"]
             top_policy = main_board[0] if main_board else league.leaderboard()[0]
 
@@ -255,6 +296,9 @@ def run_league_campaign(
     all_pids = list(league.policies.keys())
     nash_weights = league.payoff_matrix.nash_equilibrium(all_pids, iterations=2000)
 
+    pairs = [dict(a=a, b=b, score=score, matches=n)
+             for (a, b), (score, n) in league.payoff_matrix._matches.items() if n]
+    (out_dir / "pairs.json").write_text(json.dumps(pairs, indent=2))
     elo_csv = out_dir / "elo_history.csv"
     if elo_history_rows:
         with open(elo_csv, "w", newline="", encoding="utf-8") as f:
@@ -299,7 +343,9 @@ def main() -> None:
     parser.add_argument("--generations", type=int, default=6, help="Number of league generations.")
     parser.add_argument("--matches-per-gen", type=int, default=10, help="Matches per generation.")
     parser.add_argument("--seed", type=int, default=42, help="Random seed.")
-    parser.add_argument("--out-dir", type=str, default="results/league_campaign", help="Output directory.")
+    parser.add_argument("--out-dir", type=str, default="data/runs_league", help="Output directory.")
+    parser.add_argument("--steps-per-main", type=int, default=0, help="Split a step budget across generations, finishing each match")
+    parser.add_argument("--eval-matches", type=int, default=0)
     args = parser.parse_args()
 
     out_dir = PROJECT_ROOT / args.out_dir
@@ -308,6 +354,8 @@ def main() -> None:
         matches_per_gen=args.matches_per_gen,
         seed=args.seed,
         out_dir=out_dir,
+        steps_per_main=args.steps_per_main,
+        eval_matches=args.eval_matches,
     )
 
 

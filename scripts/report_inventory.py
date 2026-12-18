@@ -15,6 +15,12 @@ DOC = ROOT / "docs" / "09_reproducibility.md"
 
 GROUPS = [
     (
+        "Follow-up study",
+        "Re-measured JAX curves, the A-64 learning-rate screen and league pilot. Full-budget runs are "
+        "reported separately from pilots (docs/13).",
+        ("results/followup/",),
+    ),
+    (
         "Promoted replicate",
         "The artefacts that match the current code. Chosen by `promote_run.py --seed median`, which is the "
         "replicate with the least L1 distance to the per-arm study means; `PROVENANCE.json` records the "

@@ -1,0 +1,56 @@
+[
+  {
+    "generation": 1,
+    "policy": "main_qmix",
+    "wins": 3,
+    "matches": 3
+  },
+  {
+    "generation": 1,
+    "policy": "main_vdn",
+    "wins": 0,
+    "matches": 3
+  },
+  {
+    "generation": 1,
+    "policy": "main_ctde",
+    "wins": 0,
+    "matches": 3
+  },
+  {
+    "generation": 2,
+    "policy": "main_qmix",
+    "wins": 3,
+    "matches": 3
+  },
+  {
+    "generation": 2,
+    "policy": "main_vdn",
+    "wins": 0,
+    "matches": 3
+  },
+  {
+    "generation": 2,
+    "policy": "main_ctde",
+    "wins": 0,
+    "matches": 3
+  },
+  {
+    "generation": 3,
+    "policy": "main_qmix",
+    "wins": 0,
+    "matches": 3
+  },
+  {
+    "generation": 3,
+    "policy": "main_vdn",
+    "wins": 0,
+    "matches": 3
+  },
+  {
+    "generation": 3,
+    "policy": "main_ctde",
+    "wins": 0,
+    "matches": 3
+  }
+]

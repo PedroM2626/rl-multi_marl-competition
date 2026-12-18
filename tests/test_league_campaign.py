@@ -36,6 +36,8 @@ def test_league_campaign_end_to_end(tmp_path: Path) -> None:
         seed=123,
         out_dir=tmp_path,
     )
+    assert list((tmp_path / "generation_2/main_ctde").glob("*.npz"))
+    assert (tmp_path / "pairs.json").is_file()
     assert (tmp_path / "elo_history.csv").exists()
     assert (tmp_path / "nash_equilibrium.json").exists()
     assert (tmp_path / "leaderboard.json").exists()

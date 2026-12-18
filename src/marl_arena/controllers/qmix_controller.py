@@ -144,6 +144,11 @@ class QMixTeamController(BaseTeamController):
     ) -> Dict[str, StepDecision]:
         all_agents_list = list(all_agents)
         self._register_agent_slots(all_agents_list)
+        team_obs, global_state, mask = self.team_features(all_agents_list, context)
+        return self._choose(agents, all_agents_list, context, team_obs, global_state, mask)
+
+    def team_features(self, all_agents_list, context):
+        """Encode the current snapshot without advancing the policy RNG."""
         scale = context.arena_size * 0.5
         rays_by_id = self._get_ray_features(all_agents_list, context, scale)
 
@@ -167,6 +172,9 @@ class QMixTeamController(BaseTeamController):
         # Centralized global state
         global_state = self.build_global_features(all_agents_list, scale, rays_by_id, self.ray_count).astype(np.float32)
 
+        return team_obs, global_state, mask
+
+    def _choose(self, agents, all_agents_list, context, team_obs, global_state, mask):
         # Action selection
         current_eps = 0.0 if (not self.training_enabled or self.frozen) else self.epsilon
         actions = self.trainer.select_actions(team_obs, epsilon=current_eps)
@@ -239,21 +247,24 @@ class QMixTeamController(BaseTeamController):
                 self.last_td_error = td_err
                 self.epsilon = max(self.epsilon_min, self.epsilon * self.epsilon_decay)
 
-    def finish_episode(self) -> Dict[str, Any]:
+    def finish_episode(self, final_features=None) -> Dict[str, Any]:
         # If `_prev_step` is still pending at match end, the team still had surviving agents
         # (a true team wipe already flushed with `done=True` inside `update`). Treat the match
         # boundary as a truncation (`done=False`) so TD targets bootstrap through it, matching PPO.
         if self._prev_step is not None and self.training_enabled and not self.frozen:
+            if final_features is None:
+                raise ValueError("Surviving teams require final post-action features")
+            obs, state, mask = final_features
             self.buffer.add(
                 obs=self._prev_step["obs"],
                 actions=self._prev_step["actions"],
                 reward=self._prev_reward,
-                next_obs=self._prev_step["obs"],
+                next_obs=obs,
                 state=self._prev_step["state"],
-                next_state=self._prev_step["state"],
+                next_state=state,
                 done=False,
                 mask=self._prev_step["mask"],
-                next_mask=self._prev_step["mask"],
+                next_mask=mask,
             )
             self._prev_step = None
         self._pending_step = None
