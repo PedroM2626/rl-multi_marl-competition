@@ -136,27 +136,21 @@ not be relied on are set out in [§ Threats to validity](10_threats_to_validity.
 
 Out of scope, deliberately or as unfinished work:
 
-* ~~No evaluation against a fixed pool of opponents.~~ **Closed for the two pools that were cheap**: the
-  cross-experiment round-robin ([§ 8.10](08_results.md#cross-arena)) evaluates all six arms against common
-  *trained* opponents, and [§ 8.11](08_results.md#absolute-strength) evaluates each against a fixed pool of
-  uniform-random ones, and over three training replicates the two orderings agree almost perfectly
-  (Spearman +0.94). Still open: no
-  scripted or human opponents, no pool beyond these six policies, no other game, and **training** remains
-  three arms co-adapting inside one run, so the co-adaptation confound is removed at measurement time only.
+* The [round-robin](08_results.md#cross-arena) compares six trained arms on common opponents.
+  The [absolute evaluations](08_results.md#absolute-strength) use uniform-random and scripted opponents.
+  There is no human-opponent evaluation or cross-game benchmark.
 * ~~No absolute reference point.~~ **Partly closed** by the random-pool floor of
   [§ 8.11](08_results.md#absolute-strength). What that does *not* buy is comparability with the literature:
   uniform-random play in this arena is not any published baseline, and the benchmark itself is local.
 * ~~No ablation of domain randomisation, reward coefficients, or network width.~~ **Closed**: the reward
   and termination keys are varied by [§ 8.12](08_results.md#arena-v2) and domain randomisation and network
   width by [§ 8.13](08_results.md#ablations). What those two sections establish is that this is not a
-  neutral backdrop -- one key reorders both experiments -- and the ablated configurations have not been
-  re-measured through the common-opponent or random-pool instruments.
+  neutral backdrop. The [capacity pool](08_results.md#capacity-pool) and
+  [no-randomisation pool](08_results.md#no-dr-pool) also test changes in opponent-relative performance.
 * Respawn was removed from the configuration rather than left inert, so there is no respawn setting to
   mistake for a working one ([§ Code audit](11_code_audit.md#dead-configuration)).
-* No recurrent policies, no opponent modelling, and no trained self-play league. Teams train concurrently against
-  each other's moving policies, which is a non-stationary environment none of the three algorithms
-  accounts for. (`rl/league.py` holds the rating and matchmaking machinery of a league, but no league has been
-  trained with it; [§ 8.17](08_results.md#league-benchmark).)
+* The original study used concurrent training without recurrent policies or explicit opponent models.
+  A [separate league](13_followup.md#league) trained against frozen opponents and evaluated against founders.
 * The 3D renderer is for human inspection only; no measurement reported here depends on it.
 
 ## 1.7 Reading note

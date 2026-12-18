@@ -233,7 +233,7 @@ The per-step pipeline in `ArenaSimulation.step(dt)` is:
 
 1. advance obstacles;
 2. snapshot all agents → `snapshots` (pre-decision);
-3. for each **alive** agent, `controller.decide(agent.snapshot(), snapshots, context)`;
+3. group live agents by team and call `decide_many` when available for multiple agents, otherwise `decide`;
 4. apply turn / jump / move, integrate gravity, accumulate survival time;
 5. fire allowed shots (cooldown-gated);
 6. advance projectiles, which mutates `alive`, `kills`, `hits`, `misses` and fills `hit_status` /
@@ -250,4 +250,6 @@ transitions. All three were discarded by `RLTeamController.update()`, which read
 observation. They were removed rather than repaired, which also cut two `build_local_features` calls per
 agent per step ([A-13](11_code_audit.md#degenerate-transition-pair)).
 
-The learning signal therefore uses the correct \(o_t\) both before and after that change.
+The [MAPPO comparison](13_followup.md#full-budget-comparisons) assigns the sum of team rewards to each acting teammate and retains individual termination flags. QMIX and VDN use the team sum in replay, with [post-action features at timeout](11_code_audit.md#timeout-bootstrap).
+
+The PPO learning signal therefore uses the correct \(o_t\) both before and after that change.

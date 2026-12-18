@@ -7,8 +7,8 @@ training block, rotating spawn slots to remove slot confounding, and computing
 multi-team Bradley-Terry Elo ratings and empirical Nash equilibrium weights.
 
 Note: the committed `results/league_campaign/` directory holds the earlier mechanics
-check recorded in docs/08_results.md § 8.17; running a full study-scale league
-campaign (docs/11 open item 18) has not yet been executed.
+check recorded in docs/08_results.md § 8.17. The ten-seed trained league is
+under results/followup/league/ and described in docs/13_followup.md.
 """
 
 from __future__ import annotations

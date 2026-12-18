@@ -7,22 +7,16 @@ team slots simultaneously in the same match, share the environment, the reward f
 observation encoding, the optimiser hyperparameters and the step budget, and the response variable is
 the competitive outcome between them.
 
-There is no control arm that could isolate the architecture from the slot. Team identity is confounded
-with:
-
-* **spawn corner** — Team 1 at \((-m,1,-m)\), Team 2 at \((+m,1,-m)\), Team 3 at \((0,1,+m)\) in the
-  fixed variant;
-* **RNG seed** — controller seeds are `RANDOM_SEED + {11, 23, 37}`;
-* **initial heading** — drawn per agent from the simulation RNG in team order;
-* **parameter-initialisation order** — networks are constructed in team order from the same global
-  Torch RNG state, so the three teams start from different random weights by construction.
-
-Under domain randomisation the spawn geometry is re-sampled every match, which **partially** breaks the
-first confound during training but not during evaluation, where the fixed variant is used. Nothing
-breaks the seed or initialisation confounds: no seed replication was run. See
-[§ Threats to validity](10_threats_to_validity.md#101-internal-validity).
+In the historical single-seed runs, each architecture always occupied the same slot. This
+confounded architecture with spawn position, controller seed offsets (+11, +23, +37), initial heading
+and the order of PyTorch initialisation. The replicated study rotates the assignment by `seed % 3`.
+With ten seeds each arm occupies one slot four times and the others three times. The
+[follow-up](13_followup.md) also cycles spawn positions within runs. JAX uses explicit initialisation
+keys. See [threats to validity](10_threats_to_validity.md#101-internal-validity).
 
 ## 7.2 Procedure
+
+The following describes the historical PyTorch single-seed runs. The current runtime loads `.npz` files and writes demo metrics separately under `data/demo/`.
 
 ```
 1.  ArenaSimulation(domain_randomization=True)
@@ -56,12 +50,12 @@ Two properties of this procedure are load-bearing:
 These two are precisely what the replicated study changes. Its procedure differs as follows:
 
 ```
-scripts/run_experiment.py --seed S --steps 1000000 --out <run dir>
+python scripts/run_experiment.py --seed S --steps 500000 --eval-matches 150 --out <run dir>
   1. ARENA_DATA_DIR=<run dir>, RANDOM_SEED=S, RL_TRAIN_TOTAL_STEPS=500000
        paradigm_rotation = S % 3 sets which paradigm occupies which team slot
        -> one directory per replicate; nothing can warm-start from another run's checkpoints
-  2. seed random.Random, NumPy's global RNG (which drives the PPO minibatch shuffle)
-     and Torch (which drives weight initialisation)
+  2. seed the simulation and controller generators. The original study used Torch for initialisation.
+     The current implementation uses explicit JAX keys and NumPy generators.
   3. train exactly as above, recording training metrics every 100 matches
   4. at 25 / 50 / 75 / 100 % of the budget:
        save checkpoints -> construct a SEPARATE ArenaSimulation that loads them
@@ -88,16 +82,18 @@ Three consequences worth stating explicitly:
 
 | Run | Experiment | Target steps | Matches | Evidence |
 |---|---|---:|---:|---|
-| Historical single-seed run 1 | 1 (CTE/DTE/CTDE) | 100,000 | 463 | `data/checkpoints/training_log.json`, `data/metrics/summary.json` |
-| Historical single-seed run 2 | 2 (VD/CAC/Comm) | 100,000 | 456 | `ctde_arena/data/…` |
+| Historical single-seed run 1 | 1 (CTE/DTE/CTDE) | 100,000 | 463 | `data/historical_100k/` |
+| Historical single-seed run 2 | 2 (VD/CAC/Comm) | 100,000 | 456 | `ctde_arena/data/historical_100k/` |
 | MLflow smoke run `457ce1e8` | 2 | 5,000 | — | 3 logged points at steps 1,217 / 2,526 / 3,958; `rl_log_every_steps` was 1,000 |
 | MLflow run `c762d435` | 2 | 100,000 | — | **1 logged point**, at step 50,793 |
-| Replicated study | 1 and 2 | 1,000,000 | see § 7.3 | `results/study/per_seed_metrics.csv`, `analysis.json`; raw per-run output under `data/runs/` (not versioned) |
+| Replicated study | 1 and 2 | 500,000 per seed | 150 held out per seed | `results/study/per_seed_metrics.csv`, `analysis.json`; raw per-run output under `data/runs/` (not versioned) |
+
+The [follow-up](13_followup.md) added three ten-seed comparisons at 500,000 steps and a separate league with six generations per seed.
 
 The two 100 k-step runs predate the A-1 heading-control fix and used a single seed, so they are labelled
 *historical* throughout this documentation set. The replicated study is the primary evidence.
 
-The last row is a real gap rather than a documentation slip. `train_rl.py` logs to MLflow only inside
+The current logger records the first match, periodic updates and the final step. In the historical 100k run, `train_rl.py` logged only inside
 the `RL_LOG_EVERY_STEPS` branch, which is evaluated at a match boundary; with a 50,000-step cadence and
 a 100,000-step budget the branch fires once (at 50,793) and the loop then exits before a second fire.
 The final policy's metrics therefore never reached MLflow, and the "learning curves in MLflow" claim
@@ -247,8 +243,8 @@ that run's initialisation and geometry stream, so they are not independent draws
     compared against a three-set peer table. The agreement is therefore credited to replicating the training
     and to matching the replication counts, not to playing more matches. Every win rate here is still stated
     with the opponent pool it was measured against.
-11. **The readout is a chosen instrument, and it is now switchable.** Every held-out number in this repository
-    is argmax: `EVAL_TEMPERATURE=0`, and the controller takes `torch.argmax` of the policy's logits. The
+11. **The readout is a chosen instrument, and it is now switchable.** The primary study used greedy actions
+    (`EVAL_TEMPERATURE=0`). The sampled readouts used positive temperatures. The
     trained policy is stochastic — that is what PPO optimises — and
     [§ 8.1](08_results.md#readout-divergence) measured that the greedy readout carries 2.5× the between-seed
     spread of the sampled policy it summarises and keeps the within-replicate ordering in only 35.6 % of

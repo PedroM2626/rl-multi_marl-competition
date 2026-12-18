@@ -237,8 +237,7 @@ controller ([A-8](11_code_audit.md#unseeded-minibatch-shuffle)). Verified: two `
 byte-identical training logs, and `--seed 43` produces a different one.
 
 The seed also selects the paradigm-to-slot rotation, `seed % 3`
-([A-27](11_code_audit.md#slot-confounding)), so a slot effect cannot be confounded with an architecture
-effect across replicates.
+([A-27](11_code_audit.md#slot-confounding)), which reduces slot confounding across replicates. Cycling spawns within a run further reduces exposure to one position.
 
 ## 3.8 PettingZoo and Gymnasium environment interface
 
@@ -269,14 +268,17 @@ global_state = env.state()
 
 ### 3.8.2 Protocol compliance
 
-`ArenaParallelEnv` follows the PettingZoo `ParallelEnv` API -- the same method names and return tuples -- without
-importing the PettingZoo package, and it has not been run through PettingZoo's own `parallel_api_test`; its own
-tests are `tests/test_pettingzoo_env.py`:
+With the optional dependencies in `requirements-pettingzoo.txt`, `ArenaParallelEnv` inherits from
+PettingZoo's `ParallelEnv` and uses Gymnasium spaces. Both official checks, `parallel_api_test` and
+`parallel_seed_test`, passed via `python scripts/check_pettingzoo.py`. Both experiment trees also run
+`tests/test_pettingzoo_env.py`. The wrapper can fall back to local spaces without those packages.
+
 1. `reset(seed=None, options=None)`: Re-initializes geometry and returns initial observations and metadata.
 2. `step(actions)`: Synchronously executes joint discrete actions across alive agents, steps physical
    kinematics and ray-cast projectile trajectories, and returns `(obs, rewards, terminations, truncations, infos)`.
 3. `state()`: Centralized environment representation for centralized critics (CTDE) and value
    factorization mixing networks (VDN, QMIX).
-4. **Zero-Dependency Spaces**: Includes Gymnasium-compatible `Box` and `Discrete` implementations with
+4. `render()` draws obstacles, agents, headings and projectiles. Use `render_mode="rgb_array"` for a 512 × 512 RGB frame or `"human"` for a Matplotlib window.
+5. **Zero-Dependency Spaces**: Includes Gymnasium-compatible `Box` and `Discrete` implementations with
    full `sample()`, `contains()`, `shape`, and `dtype` semantics, ensuring full functionality even
    when Gymnasium/PettingZoo packages are not explicitly installed in the environment.

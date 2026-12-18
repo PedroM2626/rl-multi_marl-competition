@@ -15,7 +15,7 @@ Read them in order if you want the full argument; jump directly if you only need
 | 3 | [Arena system model](03_arena_system_model.md) | Entities, geometry, kinematics, combat resolution, swept collision detection, termination, PettingZoo ParallelEnv interface |
 | 4 | [MDP formalisation](04_mdp_formalisation.md) | Observation and action spaces, feature engineering, reward function, episode structure |
 | 5 | [Network architectures](05_network_architectures.md) | Layer-by-layer specification and parameter counts for all six paradigms; value factorization (VDN, QMIX) |
-| 6 | [Optimisation procedure](06_optimisation_procedure.md) | PPO objective, GAE, the three update paths, hyperparameters, off-policy TD updates (VDN, QMIX), league machinery and PFSP (implemented, not trained) |
+| 6 | [Optimisation procedure](06_optimisation_procedure.md) | PPO objective, GAE, the three update paths, hyperparameters, off-policy TD updates (VDN, QMIX), league training and PFSP |
 | 7 | [Experimental protocol](07_experimental_protocol.md) | Protocol, domain randomisation, metric definitions with formulas, artefact schemas |
 | 8 | [Results](08_results.md) | The replicated study (primary), historical runs, the JAX study's re-measured learning curves, power analysis, QMIX and VDN against CTDE under the study's protocol (§ 8.16) and a league-mechanics check that trains nothing (§ 8.17) |
 | 9 | [Reproducibility](09_reproducibility.md) | Environment setup, commands, measured runtime and cost, artefact inventory with checksums |
@@ -23,6 +23,8 @@ Read them in order if you want the full argument; jump directly if you only need
 | 11 | [Code audit](11_code_audit.md) | Defects found by inspection and by execution, each with a reproduction command |
 | 12 | [Glossary and references](12_glossary_and_references.md) | Terminology, symbol table, bibliography |
 | 13 | [Follow-up study](13_followup.md) | Corrected targets, MAPPO, league protocol, power and release checks |
+
+[Open the offline research dashboard](dashboard.html) after downloading the HTML file.
 
 ## Where the numbers come from
 
@@ -35,6 +37,7 @@ Several distinct data sources exist, and they are not interchangeable:
 | `data/training_replicates/` | The ten checkpoint sets the round-robin is played over: one experiment-1 and one experiment-2 replicate per block, 60 files — every replicate either experiment trained. Each is stored twice since A-45: the `.pt` the published numbers were produced with, and the `.npz` the current runtime loads | Yes |
 | `ctde_arena/data/mlflow_export/` | The 48 metric points actually logged to MLflow across two runs | Yes (exported) |
 | `results/study/` | 10 seeds × 500 k steps per experiment, slot-rotated, held-out greedy evaluation, paired *t*-tests, Fisher-exact tests and forward power | Yes |
+| `results/followup/` | Three ten-seed comparisons, six-generation league records, validation screen, pilot and dashboard curves ([chapter 13](13_followup.md)) | Yes |
 | `results/study_jax/`, `results/study_v3/` | the study re-trained on the JAX runtime with every default unchanged, and again with every docs/10 remedy on (v3); 10 seeds × 500 k steps each ([§ 8.14](08_results.md#v3)) | Yes |
 | `results/ablation_jax_narrow_64/`, `results/ablation_jax_wide_256/` | the two capacity arms at ten seeds on the JAX runtime, paired with `study_jax/` as their control ([§ 8.13](08_results.md#capacity-ten)) | Yes |
 | `results/ablation_jax_spawn_cycle/`, `results/ablation_jax_symmetric/`, `results/readout_remedies/` | the two slot remedies one key at a time, ten seeds on the JAX runtime, and the same checkpoints re-read with the key flipped in the evaluation only ([§ 8.14](08_results.md#which-remedy)) | Yes |
@@ -92,7 +95,7 @@ Experiment 1's artefacts were themselves only committed on 2026-09-27 — before
 
 ## License
 
-MIT, in [LICENSE](../LICENSE). The grant covers this whole repository — both experiment trees, the twelve
+MIT, in [LICENSE](../LICENSE). The grant covers this whole repository — both experiment trees, the thirteen
 chapters, the versioned checkpoints under `data/training_replicates/` and `data/checkpoints/`, and every
 table under `results/` — because the artefacts of a study are the part other people need to reuse, not just
 the prose that reports them. Third-party dependencies keep their own licenses; nothing in either tree is a

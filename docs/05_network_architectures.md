@@ -3,20 +3,13 @@
 Source: `src/marl_arena/rl/networks.py` (both trees), wired by
 `src/marl_arena/controllers/rl_controller.py::_build_networks`.
 
-Every network is built from one helper:
+The PPO networks use `_mlp_init` and `_mlp` in the shared JAX engine. Each hidden layer
+applies a dense transformation and Tanh. The output layer is linear. The baseline uses two
+hidden layers of width 128. The [MAPPO variant](13_followup.md#full-budget-comparisons) uses
+the same `ActorNetwork` and `CentralizedCriticNetwork` as CTDE (74,506 parameters in total).
+It changes reward aggregation and advantage estimation, leaving the network shapes unchanged.
 
-```python
-def _mlp(input_dim, output_dim, hidden_dim):
-    return nn.Sequential(
-        nn.Linear(input_dim, hidden_dim), nn.Tanh(),
-        nn.Linear(hidden_dim, hidden_dim), nn.Tanh(),
-        nn.Linear(hidden_dim, output_dim),
-    )
-```
-
-so all backbones are **two Tanh-hidden-layer MLPs of width `RL_HIDDEN_DIM` = 128** with no output
-nonlinearity. No normalisation layers, no dropout, no residual connections.
-
+The layer diagrams below use `_mlp(input, output, hidden)` as shorthand for dimensions.
 Parameter counts below were measured by instantiating each module, not derived by hand. They reflect
 the 9-component local and 45-component global observation vectors of
 [§ 4.1](04_mdp_formalisation.md#41-local-observation-o_i); the pre-A-17 encoding (8 / 36) gave
@@ -188,7 +181,7 @@ team_2_ctde-cac.pt  : top-level=['paradigm', 'actor', 'critic'] paradigm=CTDE-CA
 team_3_ctde-comm.pt : top-level=['paradigm', 'actor', 'critic'] paradigm=CTDE-Comm actor tensors=12
 ```
 
-No optimizer state, no step counter, no seed, no configuration snapshot. Consequences:
+These PPO checkpoints omit optimiser state, step count, seed and configuration. QMIX and VDN store the step counter and epsilon in their own NPZ files. For PPO this has the following consequences.
 
 * training **cannot be resumed** — `train_rl.py` restarts from a fresh Adam state and a step count of
   zero even though `_load_if_exists()` restores the weights;

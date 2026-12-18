@@ -2311,10 +2311,10 @@ solver — in the real arena, for 6 generations of 10 matches per main agent (`r
 committed run did not train policies across generations, so it is a check that the bookkeeping runs, not a
 league-training result.** The code defects in `LeagueManager` and `scripts/train_league.py` have since been fixed
 ([A-63](11_code_audit.md#league-sampling-and-script-defects)), so the script now persists `LeaguePolicy.params` across
-generations, binds controllers to their arena slots, trains exploiters and freezes anchors; a full study-scale league
-campaign has not yet been run ([open item 18](11_code_audit.md#open-work-suggested-measurements)).
+generations, binds controllers to their arena slots, trains exploiters and freezes anchors. The
+[completed league](13_followup.md#league) used the repaired code for ten seeds and six generations.
 
-What the script does, read from the code:
+The following description applies to the historical script only.
 
 * For every focal main agent and generation it builds **fresh controllers** (`load_checkpoints=False`, a new seed)
   for the focal policy and its two sampled opponents. A controller can learn online inside its ten matches and is
@@ -2355,8 +2355,11 @@ The final table (`leaderboard.json`; "Nash" is the fictitious-play weight over a
 
 **What the run verifies.** The Elo update, PFSP sampling, payoff bookkeeping and the Nash solver run end to end
 over real matches; `tests/test_league_training.py` pins their arithmetic and `tests/test_league_campaign.py` runs both
-campaign scripts end to end at a tiny budget. A
-league *training* result would need the pieces this campaign lacks: weights persisted in `LeaguePolicy.params` and
-loaded for each match, main agents that keep learning across generations, exploiters trained against the current
-leader, frozen anchors, and a budget at the study's scale. That has not been run
-([docs/11, open work](11_code_audit.md#open-work-suggested-measurements)).
+campaign scripts end to end at a tiny budget. The historical directory remains unchanged.
+
+## 8.18 Corrected comparisons and league results
+
+[Chapter 13](13_followup.md) reports three completed ten-seed comparisons and the trained league.
+After A-61 and A-64, with a screened learning rate and cycled spawns, CTDE led QMIX and VDN at both
+capacity settings. In the separate MAPPO comparison no pair cleared the corrected threshold.
+League progress was evaluated against frozen founders, separately from training Elo.

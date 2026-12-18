@@ -3,9 +3,8 @@
 > **Runtime update (2026-10-18).** The current training code uses JAX 0.4.38 and an optional Rust/PyO3
 > extension for movement, obstacle correction and projectile collisions. `requirements.txt` now pins JAX;
 > `native/arena_core/` builds the Rust extension with maturin. The `.pt` files from the historical PyTorch
-> study are preserved and converted to non-pickle `.npz` checkpoints for the current runtime. The
-> measurements and environment records below describe the prior PyTorch implementation; the current
-> runtime has passed smoke/update checks but has not yet reproduced or replaced the published study.
+> study remain available alongside converted `.npz` checkpoints. The [replication](08_results.md#v3)
+> and [follow-up](13_followup.md) used the JAX/Rust runtime. The original study remains a PyTorch record.
 > JAX documents native Windows x86_64 CPU support as experimental and Windows GPU support as unavailable;
 > the verified device in this workspace is CPU. See the [JAX installation table](https://docs.jax.dev/en/latest/installation.html).
 
@@ -274,10 +273,8 @@ $ cd ctde_arena && python -m pytest tests/ -q
 ```
 <!--/auto-->
 
-Three consecutive runs of each suite returned those totals unchanged. One earlier run of the root suite failed
-a single case, and the summary line was the only thing captured, so the case is unnamed here; it did not
-reproduce in the sixteen root-suite runs that followed, and the suite contains no time-dependent assertion.
-Runtimes are quoted from the idle machine, and they are dominated by whatever else is on it.
+The current totals come from `scripts/update_doc_counts.py`. Its coverage runs execute both suites
+separately. Timings depend on host load. The following block preserves the earlier PyTorch baseline.
 
 ```
 $ python -m pytest tests/ -q            # experiment 1, before the JAX/Rust port
@@ -303,39 +300,15 @@ previous implementation recorded:
 | Experiment 1 | 1,548 | 91 | 94 % | — | PyTorch, historical |
 | Experiment 2 (`ctde_arena/`) | 1,660 | 187 | 89 % | — | PyTorch, historical |
 
-Against the PyTorch implementation's figures the table is lower in both trees -- experiment 1 by three points,
-experiment 2 by twenty-eight -- for two different reasons.
+Both suites measure the entire shared engine. Experiment 2 imports that engine through its
+`src/` shim and exercises the CTDE variants and PettingZoo. The root suite also covers the
+factorised controllers, replay buffers and league training. The two suites therefore have
+different [CI thresholds](#continuous-integration). The earlier per-module coverage audit is
+[historical](11_code_audit.md#coverage).
 
-*Experiment 1: paths a second implementation adds.* `rl/networks.py`'s 37 missing statements are the CTDE-VD and
-CTDE-Comm forward and `state_dict` branches plus the unknown-kind and shape-mismatch raises, and the suites
-train the paradigms they name rather than every branch of each.
-
-*Experiment 2: shared code its own suite never runs.* Its `src/` is a shim onto the shared engine, so the
-denominator is the whole engine (3,006 statements) while its 91 test cases exercise the arms it trains. Seven
-modules are at 0-15 % there and at 83-100 % in the root tree, because only the root suite has tests for them:
-`env/pettingzoo_env.py` (198 missing), `rl/league.py` (191 of 238), `rl/qmix.py` (171), `controllers/qmix_controller.py`
-(157), `systems/vector.py` (58), `controllers/scripted.py` (27) and `rl/vdn.py` (7). That is most of the 906-statement
-difference between the two trees' missing counts (1,172 against 266), and it is why experiment 2's CI floor is a
-separate, lower number ([§ 9.4](#continuous-integration)).
-
-Two runs of each suite on the current code gave identical totals (266 and 1,172 missing). Earlier in the project the
-same measurement did move by a couple of missing statements between identical invocations -- four runs of
-experiment 1 gave 90, 84, 88 and 90, which is why this table carried ranges for a while -- and CI re-runs both
-suites on Linux with `requirements.txt` ([§ 9.4](#continuous-integration)), where a statement or two is
-expected to differ from the host numbers quoted here.
-
-Eighteen files hold experiment 1's 266 missing statements: `simulation.py` (72), `rl/networks.py` (37),
-`controllers/rl_controller.py` (33), `env/pettingzoo_env.py` (25), `rl/league.py` (21),
-`controllers/qmix_controller.py` (20), `rl/ppo.py` (10), `systems/metrics.py` (9), `systems/plotting.py` (8),
-`controllers/base.py` (8), `controllers/batching.py` (5), and seven with four or fewer (`systems/vector.py` 4,
-`systems/match_variant.py` 4, `controllers/scripted.py` 4, `runtime.py` 2, `rl/qmix.py` 2, `rl/actions.py` 1,
-`config.py` 1). `ui/dashboard.py`, which was the single largest uncovered file for most of this repository's life,
-is at 100 % in both trees.
-
-What the 246 root-tree and 91 `ctde_arena` test cases do **not** cover is catalogued in
-[§ Coverage](11_code_audit.md#coverage). The collision solver is now geometrically verified against
-hand-computed values, but no test checks a *metric* against an independent reference — see the note at the
-end of that section on coverage not being correctness.
+The generated table is the host measurement. CI checks collected totals with
+`python scripts/update_doc_counts.py --check`. Platform differences and optional dependencies
+can change how many tests run or skip, and the coverage measured on an individual runner.
 
 ### Continuous integration <a name="continuous-integration"></a>
 
@@ -403,7 +376,7 @@ These are historical measurements of the scalar policy path. The current code ba
 controller; a paired 1,500-step CPU run reached 599.5 steps/s against 272.4 for the original path, with
 the same 17 matches and the same team totals. The tests and exact workload are recorded in
 [A-44](11_code_audit.md#per-agent-policy-dispatch-was-the-training-bottleneck). The 20-way study figures
-below are still the measurements from before batching; a concurrent campaign has not been re-run.
+below are still the measurements from before batching; the 20-way throughput benchmark has not been repeated.
 The subsequent vectorized nearest-enemy and clear-obstacle paths improved isolated hot-function timings;
 whole-training timings were too noisy to replace the paired 599.5 steps/s measurement.
 
@@ -462,8 +435,8 @@ PyTorch one as if the two runtimes were the same instrument: the port's per-step
 all changed, and the older records below were measured with one thread per process while these are measured
 with a hundred.
 
-None of this closes the replication question. A JAX/Rust replication campaign is still required before any
-chapter-8 number may be described as reproducible by this runtime. On this Windows x86_64 host JAX used CPU;
+This runtime sample predates the [completed replication](08_results.md#v3).
+On this Windows x86_64 host JAX used CPU;
 the [JAX platform table](https://docs.jax.dev/en/latest/installation.html) marks that CPU combination
 experimental and provides no Windows GPU support, so this machine's discrete GPU is not a lever the runtime can
 pull without changing operating system.
@@ -549,7 +522,7 @@ each team batch has at most three rows. The original profile and the per-agent d
 
 Before batching, measured per-replicate throughput under full 20-way load was 82.6–92.9 steps/s against the
 scalar path's 368 steps/s in isolation, so the published study's twenty replicates cost 36.2 CPU-hours.
-Those are historical study measurements; concurrent throughput has not been measured again after batching.
+Those are historical study measurements; the 20-way throughput benchmark predates batching.
 The original profile attributed the load to shared memory bandwidth in the NumPy hot loop, with 32 cores
 for 20 single-threaded processes providing headroom.
 
@@ -575,9 +548,9 @@ runtime is seeded and smoke-tested, and same-seed training windows have now been
 experiment trees ([§ 9.5](#host-dispatch-overhead)). What that comparison also found is a limit the runtime
 has independently of that change: under concurrent load the PPO update is not bit-deterministic
 ([A-47](11_code_audit.md#the-jax-training-update-is-not-bit-deterministic-under-concurrent-load)), so
-byte-identity is a property of *solo* runs on this instrument and may not be promised for a concurrent JAX
-campaign. What [A-45](11_code_audit.md#the-runtime-swap-orphaned-the-committed-checkpoint-archive)
-settled is the part that needed no new study: every committed policy now exists twice, a `.pt` for the
+byte-identical retraining cannot be assumed. [A-51](11_code_audit.md#solo-jax-training-runs-are-not-byte-stable-either)
+also observed drift in solo runs. What [A-45](11_code_audit.md#the-runtime-swap-orphaned-the-committed-checkpoint-archive)
+settled is the part that needed no new study: each policy in the converted PyTorch archive now exists twice, a `.pt` for the
 runtime that produced the tables and a byte-verified `.npz` this one can load, so § 8.10 to § 8.13 are
 replayable again. A-45 measured what that means in practice: replaying one committed `no_dr` block
 through the converted archive reproduced all 1,800 team-matches with **no difference in any recorded
@@ -664,7 +637,7 @@ inclination to replay 4,500 matches.
 
 Every versioned experiment artefact (980 files), with SHA-256 for integrity checking. Regenerate this section with `python scripts/report_inventory.py`; it is built from `git ls-files`, so it cannot drift from what is actually committed, and each hash is of the blob Git stores rather than of the file on disk — a text artefact checked out with CRLF on Windows hashes differently from the same committed bytes on Linux, and a reader on any platform should be able to reproduce this column.
 
-**Follow-up study.** Re-measured JAX curves, the A-64 learning-rate screen and league pilot. Full-budget runs are reported separately from pilots (docs/13).
+**Follow-up study.** The [completed comparisons and league](13_followup.md) include three ten-seed studies, six generations of league training, the learning-rate screen, pilot and historical JAX curves.
 
 | Path | Bytes | SHA-256 |
 |---|---:|---|
@@ -1017,7 +990,7 @@ Every versioned experiment artefact (980 files), with SHA-256 for integrity chec
 | `results/scripted_v3/matches.csv` | 246,518 | `df818e7c474c24c1a2c63364ab5f66b32dab3766b794df027549a85aa3bf2665` |
 | `results/scripted_v3/summary.json` | 43,993 | `3f5a9978d4d1d1af4a7dc5dbc33d1c46bfabb3e3d526e0ef79e545ef02ce13ab` |
 
-**QMIX/VDN smoke test and league mechanics check.** The two runs behind [§ 8.16](08_results.md#qmix-benchmark) and [§ 8.17](08_results.md#league-benchmark), both **mechanism checks and not measurements**: `scripts/train_qmix_study.py` trains QMIX, VDN and CTDE for 4,000 steps at three seeds (`study_qmix/`, its nine checkpoints in Git LFS), and `scripts/train_league.py` plays rating and payoff bookkeeping over freshly initialised controllers (`league_campaign/`) -- no policy carries weights from one league generation to the next ([A-58](11_code_audit.md#the-league-campaign-trained-nothing-and-its-write-up-said-it-did)).
+**QMIX/VDN smoke test and league mechanics check.** Historical checks only. The 4,000-step QMIX/VDN pilot used three seeds. The original league run discarded weights between generations ([A-58](11_code_audit.md#the-league-campaign-trained-nothing-and-its-write-up-said-it-did)). The trained league records are under `results/followup/league/`.
 
 | Path | Bytes | SHA-256 |
 |---|---:|---|

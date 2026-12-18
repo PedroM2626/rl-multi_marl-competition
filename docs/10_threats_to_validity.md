@@ -71,7 +71,7 @@ last value, which is what the team path's `last_value` already was.
 ### Non-stationary opponents
 
 All three teams train concurrently against each other. A team's win rate depends on which two
-co-adapting opponents it faced at that moment. In the committed configuration there is no league, no
+co-adapting opponents it faced at that moment. In the original study there was no league, no
 past-opponent sampling, and no fictitious self-play.
 
 *Remedy:* evaluate each final policy against a fixed pool of the others, or against scripted baselines.
@@ -306,20 +306,15 @@ applied to the original single-seed evidence, and left three that no amount of r
     count, and why the absolute instrument was extended to ten blocks to match the round-robin. The
     mismatched case is on the record too: the six-set absolute rates read against the ten-block peer pool
     give **+0.657**, i.e. reading across replication counts costs 0.23 of rank correlation without changing a
-    single match. What
-    remains open: the random pool is the only non-self-referential opponent set here — there are no scripted
-    or human policies, no other game, and no published baseline, so no number in this repository is
-    comparable to the literature in absolute terms; and **training** itself is still three arms co-adapting
-    inside one run, so the confound is removed at measurement time only.
+    single match. [Scripted opponents](08_results.md#scripted-opponents) complement random play.
+    The original study used co-adapting teams. The [trained league](13_followup.md#league) adds frozen
+    opponents, but each main policy faces a different founder pair. No human or cross-game benchmark
+    establishes absolute comparability with published methods.
 
-*Next concrete steps:* the objective-side remedies (items 9 and 10) have now been measured
-([§ 8.12](08_results.md#arena-v2)) and did not resolve the ranking, and the sample-side one has been taken to
-its end — the round-robin now plays **all ten training blocks the study can produce** (item 12), which was
-evaluation time on checkpoints that already existed. What is left is the measurement: dual-report the readout
-at a fixed temperature (item 11, [§ Readout](08_results.md#readout-divergence)), whose re-measurement is
-running; replay the configurations that have not been played on the common pool at the headline replication
-count (item 13 of [the audit's open work](11_code_audit.md#open-work-suggested-measurements)); and
-give the arms opponents that are not other trained policies at all. Four of the remedies a previous version
+*Next concrete steps:* compare league training against a matched control and increase the seed count
+using [paired precision estimates](13_followup.md#methods-and-precision). The
+[temperature study](08_results.md#readout-re-measured) already compares greedy and sampled readouts.
+Four of the remedies a previous version
 of this list proposed have now been carried out — rotating the slot, evaluating on a common opponent pool,
 replicating that evaluation over several sets of checkpoints, and changing the objective (items 9 and 10) —
 and each of them changed a conclusion that was in print: the rotation helped expose that a single replicate

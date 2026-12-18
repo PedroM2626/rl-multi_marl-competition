@@ -6,9 +6,9 @@ Source: `src/marl_arena/rl/ppo.py`, `src/marl_arena/rl/buffer.py`,
 The current implementation evaluates the same PPO objective with JAX and compiles each actor/critic
 minibatch update with `jax.jit`; optimizer moments are JAX pytrees and network initialization uses
 explicit JAX keys. The controller samples actions with a seeded NumPy generator to avoid small per-agent
-JAX dispatches on CPU. The reported study tables were produced by the earlier PyTorch runtime. The current
-JAX update path has been smoke-tested for all six paradigms, while the full replication campaign remains
-to be measured.
+JAX dispatches on CPU. The original study used PyTorch. The [JAX replication](08_results.md#v3)
+covered all six architectures. The [MAPPO variant](13_followup.md#full-budget-comparisons) shares a local
+actor and global critic within a team, sums teammates' rewards and computes GAE per agent.
 
 ## 6.1 Objective
 
@@ -144,7 +144,7 @@ closed, and the row says so rather than quietly dropping them.
 
 | Omitted | Where it would matter | Evidence |
 |---|---|---|
-| **KL early stopping** | With 4 epochs over a variable-size batch and no KL guard, a short match (122 rows → one minibatch) and a long match (1,157 rows → five minibatches) get very different effective step counts | `approx_kl` is now **measured** and logged ([A-14](11_code_audit.md#approx-kl-placeholder)), but nothing acts on it: no epoch breaks early and no update is skipped on a KL spike. That mattered enough to test: one replicate behaves normally during training and fires 3.8 shots per match held out ([§ 8.1](08_results.md#leave-one-out)). The study was re-trained with the trace in place and the answer is that the trace would not have said anything — the collapsed run sits mid-field in its own entropy and KL, and no correlation between the optimiser's statistics and the held-out read survives correction or a change of unit to the run ([§ 8.1](08_results.md#traces-measured)). The guard is still worth having for a different reason: nothing acts on it, so a run that diverges is only discoverable afterwards. |
+| **KL early stopping** | The original protocol has no active KL guard. | The default `RL_TARGET_KL=0` logs approximate KL without stopping. A positive threshold enables the guard in [§ 6.8](#68-the-docs10-remedies-as-switches). [The trace analysis](08_results.md#traces-measured) found no reliable association with held-out performance. |
 | **Value-function clipping** | Deviation from MAPPO practice. Measured returns in a typical match span \([-1.50, +2.72]\), so this is not visibly harmful here | the JAX update uses an unclipped squared error between `values` and `returns` |
 | **Reward / return normalisation** | MAPPO's reported stability is largely attributed to this; here the mean reward per buffer row is \(+0.012\) for a surviving team against informative events of \(\pm1.5\), so the signal-to-noise ratio of the value target is low | absent |
 | **Reporting of training loss** | Without policy/value/entropy curves there is no way to tell a converged policy from a diverged one | **Fixed, re-trained and now answered** — `PPOStats` reaches `training_log.json` per team ([A-15](11_code_audit.md#ppostats-discarded)), and `scripts/run_traces_campaign.sh` re-trained all twenty study replicates with the capture in place: every checkpoint hash matches the versioned set, so the traces belong to the study's own networks. The correlation they were wanted for is negative — no KL or entropy quantity keeps a signal after Bonferroni correction or after the unit changes ([§ 8.1](08_results.md#traces-measured)), and the collapsed seed-6 replicate is mid-field in its own trace. The ablation and arena-v2 replicates still have no trace: they were trained before the logger landed, and re-training them was not needed for any claim |
@@ -284,14 +284,15 @@ The remedy that has been run against it is the past-self opponent pool of
 a structured league in the style of AlphaStar (Vinyals et al., 2019): roles, a multi-team Elo system, a payoff
 matrix with a Nash solver, and PFSP matchmaking.
 
-**That machinery and `scripts/train_league.py` are implemented and unit-tested; no full study-scale league has yet
-been trained with them.** The committed `results/league_campaign/` directory holds an earlier mechanics check whose
+The [trained league](13_followup.md#league) ran on ten seeds over six generations.
+The committed `results/league_campaign/` directory holds an earlier mechanics check whose
 script rebuilt fresh controllers per block and carried no weights between generations
 ([§ 8.17](08_results.md#league-benchmark), [A-58](11_code_audit.md#the-league-campaign-trained-nothing-and-its-write-up-said-it-did)).
 Those code defects are now fixed ([A-63](11_code_audit.md#league-sampling-and-script-defects)): `train_league.py`
 persists and reloads `LeaguePolicy.params` across generations, trains main exploiters against main agents, keeps
-historical anchors frozen and rotates spawn slots, while a full-budget league campaign remains open
-([docs/11 item 18](11_code_audit.md#open-work-suggested-measurements)).
+historical anchors frozen and rotates spawn slots. Main exploiters branched after generations two and four.
+Each focal block started fresh optimiser and replay state. Each generation ended with 150 matches per
+main policy against the two other frozen founders.
 
 ### 6.10.1 Policy Roles
 

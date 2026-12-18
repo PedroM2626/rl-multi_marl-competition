@@ -5,8 +5,7 @@
 > collisions now have a Rust/PyO3 implementation with a Python fallback. PyTorch is no longer in runtime
 > requirements; it is used only by legacy checkpoint conversion and historical archive tooling. Earlier
 > notes about Torch threading, `torch.load`, and Torch advisories are historical findings. The JAX/Rust
-> implementation has passed unit and parity checks; a full replication run is still needed before it can
-> support updated scientific results.
+> implementation was used for the [replication](08_results.md#v3) and [follow-up](13_followup.md).
 
 Every finding below was produced by reading the current source **and** confirmed by executing code
 against it. Each carries a reproduction command so it can be re-checked. Findings are numbered `A-nn`
@@ -77,12 +76,13 @@ Every finding below was open at some point; the status column is the current sta
 | [A-55](#the-campaign-manifest-counted-no-parameters-in-a-converted-archive) | LOW · FIXED | `data/campaign_replicates/MANIFEST.json` recorded `actor_parameters: 0` for every `.npz`, because the count read only Torch's `numel()`; NumPy arrays are now counted by `.size` and the manifest re-derived |
 | [A-56](#a-campaign-replay-checked-only-the-width) | MED · FIXED | The replay guard compared one hidden width, so a set trained under other network-shaping keys (v3) could not be replayed correctly and the harness would have run under spawn cycling if a reader exported the training profile; every recorded override is now checked and spawn cycling is refused |
 | [A-57](#report_study-crashed-on-missing-training-metrics-in-versioned-evaluations) | LOW · FIXED | Versioned evaluations lack training-time metrics, leaving empty string cells that caused `report_study.read_metrics` to raise `ValueError`; empty fields now parse as `nan` |
-| [A-58](#the-league-campaign-trained-nothing-and-its-write-up-said-it-did) | MED · FIXED | `train_league.py` rebuilt every controller from random weights for each block and never loaded or saved a policy, yet § 8.17 reported Elo stratification, a Nash equilibrium and anchor-driven stability; § 8.16 read a 4,000-step, three-seed, unrotated-slot run as a method comparison, and four rows of § 8.17's table disagreed with `leaderboard.json`. The write-up now states what the runs are (a mechanism check and a smoke test); training a league is open item 18, and the real QMIX/VDN comparison (item 19) has since been run |
+| [A-58](#the-league-campaign-trained-nothing-and-its-write-up-said-it-did) | MED · FIXED | `train_league.py` rebuilt every controller from random weights for each block and never loaded or saved a policy, yet § 8.17 reported Elo stratification, a Nash equilibrium and anchor-driven stability; § 8.16 read a 4,000-step, three-seed, unrotated-slot run as a method comparison, and four rows of § 8.17's table disagreed with `leaderboard.json`. The write-up now states what the runs are (a mechanism check and a smoke test); items 18 and 19 have since been completed |
 | [A-59](#qmix-and-vdn-checkpoints-could-be-saved-but-not-loaded) | MED · FIXED | `QMixTeamController.load` restored `epsilon` and the step counter and nothing else, so a loaded QMIX/VDN controller kept fresh random weights; the lifecycle test checked only the two metadata fields |
 | [A-60](#the-intermediate-learning-curve-points-measured-untrained-networks) | HIGH · FIXED | The study's intermediate learning-curve points were played at `replicate_seed + 5000`, a different paradigm rotation, found none of the run's checkpoints and measured three untrained networks; the 25/50/75 % curves of the PyTorch study, the 3 M drift table and the conclusions drawn from them are withdrawn. Final evaluations were never affected; the JAX study's curves were re-measured |
 | [A-61](#qmix-and-vdn-targets-used-the-current-mask-and-treated-timeouts-as-terminal) | MED · FIXED | `_td_update_step` masked bootstrapped next-state Q-values with the current step's `masks` instead of `next_masks`, and `QMixTeamController.finish_episode` flushed surviving-team match ends with `done=True` instead of bootstrapping; fixed in code with regression tests (the committed item-19 checkpoints predate this fix) |
 | [A-62](#pettingzoo-reset-replaced-the-simulations-stdlib-rng-with-a-numpy-generator) | MED · FIXED | `ArenaParallelEnv.reset(seed=...)` overwrote `self.sim.rng` with `np.random.default_rng(seed)` instead of `random.Random(seed)`, crashing `sample_training_variant` under `domain_randomization=True` |
-| [A-63](#league-sampling-and-script-defects) | MED · FIXED | `LeagueManager.sample_opponents` crashed when a role sub-pool had fewer than `n_opponents` policies, `checkpoint_policy` copied parent match/win counts without deep-copying `params`, ties for 1st credited wins, and `train_league.py` mismatched controller `team_name` to arena slot (24 zero-norm aim warnings), dropped weights between generations, skipped exploiter training and did not rotate slots; all fixed in code, while a full study-scale league run remains item 18 |
+| [A-63](#league-sampling-and-script-defects) | MED · FIXED | `LeagueManager.sample_opponents` crashed when a role sub-pool had fewer than `n_opponents` policies, `checkpoint_policy` copied parent match/win counts without deep-copying `params`, ties for 1st credited wins, and `train_league.py` mismatched controller `team_name` to arena slot (24 zero-norm aim warnings), dropped weights between generations, skipped exploiter training and did not rotate slots; all fixed before the trained league ran |
+| [A-64](#timeout-bootstrap) | MED · FIXED | QMIX and VDN bootstrapped surviving teams from stale pre-action state at timeout. Both now encode the final snapshot. |
 
 ---
 
@@ -230,15 +230,10 @@ Measured with `coverage run --source=src/marl_arena -m pytest`, before and after
 | `controllers/base.py` | 91 % | 89 % | 91 % | 89 % |
 | **total** | **73 %** | **93 %** | **14 %** | **87–88 %** |
 
-Test count went from 9 to 106 (59 and 47) at the time of that measurement, and to **201 (125 and 76)** with
-the suites added since — the collision, config, dashboard, render, round-robin-statistics, campaign-manifest,
-collection and readout-protocol tests. The
-totals have moved with them: experiment 1 is now **94 %** (1,548 statements, 91 missing) and experiment 2 **89 %**
-(1,660, 187 missing). Earlier revisions of those figures were ranges, because the same suite gave the same
-measurement two or three statements apart on different days; three consecutive runs of each current suite
-agreed exactly, so the point estimates above are what those runs measured and
-[§ 9.4](09_reproducibility.md#94-test-results) keeps the history. The
-additions that mattered:
+These figures describe the historical PyTorch suites, which grew from 9 tests to 106 and then
+201. The last PyTorch measurement was 94% statement coverage in experiment 1 and 89% in
+experiment 2. [The current JAX/Rust test and coverage report](09_reproducibility.md#94-test-results)
+uses the shared engine as its denominator. The following observations describe the earlier audit.
 
 * `test_control_law.py` pins the A-1 fix, including a closed-loop check that repeated application of the
   commanded turn actually converges on the target bearing.
@@ -1248,11 +1243,10 @@ borrowed name must exist in the committed helper, none may be defined at home as
 must be among them), and by re-running both suites with HEAD at the state being pushed before pushing the
 follow-up: 161 passed / 2 skipped and 77 passed / 2 skipped.
 
-**What is still owed.** No replication study has been run under this runtime, so every chapter-8 number
-describes the Torch environment that `requirements-measured.lock.txt` pins, and the runtime in
-`requirements.txt` is a different one. [§ 9.6](09_reproducibility.md#96-what-is-and-is-not-reproducible)
-states which of the two a reader can rebuild.
-
+**Subsequent replication.** The [JAX/Rust replication](08_results.md#v3) and
+[corrected comparisons](13_followup.md) now have their own results. The original PyTorch study
+remains tied to `requirements-measured.lock.txt`. [§ 9.6](09_reproducibility.md#96-what-is-and-is-not-reproducible)
+distinguishes replaying existing weights from retraining.
 
 ## Open work: suggested measurements
 
@@ -1434,19 +1428,16 @@ headline pool, and that is now a stated limit rather than an open task.
     spread: ~70 % of its observed variance was the committed readout's spawn-assignment artifact; of the remainder under
     the cycled readout, binomial match noise accounts for an SD of ~0.037, leaving a true run-to-run training SD of
     0.094 ([§ 8.14](08_results.md#which-remedy)).
-18. **Open (code fixed, full campaign not yet run):** train a league at the study's scale. The code defects in
-    `LeagueManager` and `scripts/train_league.py` (A-58, A-63) are now fixed — `LeaguePolicy.params` is populated,
-    deep-copied and reloaded across generations, controllers bind to their arena slot, exploiters train against main
-    agents, anchors stay frozen and slots rotate across blocks (`tests/test_league_campaign.py`). Because no full
-    training run has been executed since those fixes, [§ 8.17](08_results.md#league-benchmark) still records the
-    earlier mechanics check and no league-training result.
+18. **Closed.** The [trained league](13_followup.md#league) completed ten seeds, six generations,
+    240 learner blocks and 27,000 evaluation matches. The [historical mechanics check](08_results.md#league-benchmark)
+    remains available separately. A-58 and A-63 explain why its rankings cannot measure learning.
 19. **Done:** QMIX and VDN against CTDE under the study's protocol -- 500,000 steps, ten seeds, the `seed % 3`
     rotation, parameters matched to 74,506 (and a second arm at width 128), the same dead-agent masking in both mixers
     ([§ 8.16](08_results.md#qmix-benchmark), `bash scripts/run_item19_campaign.sh`). CTDE leads; the lead clears
     Bonferroni at width 128 and not at matched parameters; QMIX and VDN do not separate. The two implementation limits
     noted in § 8.16 (`next_masks` on the bootstrapped target and truncation bootstrapping on match end) have since been
-    fixed in code ([A-61](#qmix-and-vdn-targets-used-the-current-mask-and-treated-timeouts-as-terminal)); re-running a
-    tuned QMIX/VDN campaign under those fixes stays open.
+    fixed in code ([A-61](#qmix-and-vdn-targets-used-the-current-mask-and-treated-timeouts-as-terminal)); the [updated comparison](13_followup.md#full-budget-comparisons)
+    used both fixes, A-64, a common learning rate selected on separate seeds and cycled spawns.
 
 ## Per-agent policy dispatch was the training bottleneck
 
@@ -1859,10 +1850,9 @@ wins 48.8 % of matches (A-32) with CTDE in that slot, widths are 64 against 128,
 where the QMIX loss does not.
 
 Fixed in the write-up first (the QMIX loss was changed afterwards and the full comparison run: A-59, item 19, § 8.16): § 8.16 and § 8.17 now say what the runs are and list what they cannot support;
-`docs/06` § 6.10 describes the league roles as design intent and states that no league has been trained; `docs/03` no
-longer says the environment implements the PettingZoo standard (it follows the API without importing the package); the
-README and the docs index list both as mechanism checks. The campaign's results stay committed as the record of what
-was run. Training a league and a real QMIX/VDN comparison are open items 18 and 19.
+the [later campaigns](13_followup.md) completed items 18 and 19. The historical data remains
+available for comparison. The [PettingZoo wrapper](03_arena_system_model.md#382-protocol-compliance)
+also passed the upstream parallel API and seed tests.
 
 The two CI gates that the same commits would have failed are recorded here too, because they were what stopped the
 push: `tests/test_inventory_integrity.py` (fourteen artefacts in no inventory group) and experiment 2's coverage floor,
@@ -1992,7 +1982,7 @@ and `wins` and deep-copies `params`; ties for first place credit no win; and `tr
 their arena slot, extracts and reloads weights across generations, trains exploiters against main agents, freezes
 opponents and anchors, and rotates slots across blocks. Pinned by `tests/test_league_training.py` and
 `tests/test_league_campaign.py` (which also asserts zero aim warnings). The committed `results/league_campaign/`
-directory stays the earlier mechanics check; running a full study-scale league campaign remains open item 18.
+directory retains the earlier mechanics check. The [completed league](13_followup.md#league) is stored under `results/followup/league/`.
 
 ## QMIX and VDN bootstrap from stale state at timeout <a name="timeout-bootstrap"></a>
 
@@ -2000,9 +1990,9 @@ directory stays the earlier mechanics check; running a full study-scale league c
 
 A-61 enabled bootstrapping for survivors. On ordinary steps, `QMixTeamController.update` gets the next
 observation from the next decision. At timeout there is no next decision. Before the fix, `finish_episode` copied
-`_prev_step` into both sides of the transition, including the alive mask. A last-step casualty can
-therefore still contribute to the surviving team's target. The existing truncation test checks the
-done flag and a mask with three survivors, so it misses a change in state.
+`_prev_step` into both sides of the transition, including the alive mask. A last-step casualty could
+therefore contribute to the surviving team's target. The original test checked the
+done flag and a mask with three survivors, so it missed a change in state.
 
 Run this from the repository root with the default observation settings to isolate one clock timeout.
 

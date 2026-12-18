@@ -53,8 +53,8 @@ targets within one run.
 | Variant | Nearest published method | What is shared with it | What differs here |
 |---------|--------------------------|------------------------|-------------------|
 | **CTDE-VD** | VDN ([Sunehag et al., 2018](12_glossary_and_references.md#references)) | Additive decomposition of team value into per-agent terms | VDN decomposes *action-value* \(Q_i(o_i,a_i)\) over discrete actions; here the decomposition is over *state-value* terms \(V_i\) and the per-agent input is a slice of the global state, not a local observation |
-| **CTDE-CAC** | MAPPO ([Yu et al., 2022](12_glossary_and_references.md#references)) | Per-agent PPO actors, one centralised critic over the joint state | MAPPO parameter-shares across agents and normalises returns with running averages; neither is done here |
-| **CTDE-Comm** | CommNet ([Sukhbaatar et al., 2016](12_glossary_and_references.md#references)) | Continuous, differentiable, average-pooled messages trained end-to-end with the policy | CommNet stacks \(d\) communication *rounds*; here there is exactly one round, and the message is produced from a partial team observation vector |
+| **CTDE-CAC** | MAPPO ([Yu et al., 2022](12_glossary_and_references.md#references)) | Per-agent PPO actors, one centralised critic over the joint state | CTDE-CAC shares actor parameters within each team. The [follow-up MAPPO variant](13_followup.md#full-budget-comparisons) also sums team rewards and uses per-agent GAE. Neither uses running return normalisation |
+| **CTDE-Comm** | CommNet ([Sukhbaatar et al., 2016](12_glossary_and_references.md#references)) | Continuous, differentiable, average-pooled messages trained end-to-end with the policy | CommNet stacks \(d\) communication *rounds*; the original study used one round, and the message is produced from a partial team observation vector |
 
 The one-round, mean-pooled form is the important simplification. With a single round, the channel
 \(c_i = \frac{1}{|N(i)|}\sum_{j \ne i} m_j\) is commutative and associative by construction and cannot
@@ -96,7 +96,7 @@ straightforward.
 
 Two implementation facts limit how strongly the results can be called "PPO". The approximate KL used for
 early stopping was not computed for most of this project's life — it is now measured and logged, but
-nothing acts on it, so there is still no KL guard. And the advantage baseline is bootstrapped once per
+the original protocol leaves the optional `RL_TARGET_KL` guard disabled. And the advantage baseline is bootstrapped once per
 *match* rather than from a fixed-length rollout, which makes the estimator depend on episode length.
 Details and consequences in
 [§ What the implementation does not do](06_optimisation_procedure.md#65-what-the-implementation-does-not-do).

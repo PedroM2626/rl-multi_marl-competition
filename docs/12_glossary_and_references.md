@@ -4,11 +4,14 @@
 
 | Term | Meaning in this repository |
 |---|---|
-| **Arm** | One architecture under comparison. Six arms total: CTE, DTE, CTDE, CTDE-VD, CTDE-CAC, CTDE-Comm. |
+| **Arm** | One architecture under comparison. The original six are CTE, DTE, CTDE, CTDE-VD, CTDE-CAC and CTDE-Comm. Follow-up studies add QMIX, VDN and MAPPO. |
+| **MAPPO** | The local variant uses a shared actor, a centralised critic, team-summed rewards and per-agent GAE. |
+| **QMIX and VDN** | Off-policy methods that combine agent action values with a learned monotone mixer or a sum, respectively. |
+| **Founder** | A main policy at initialisation. The [league evaluation](13_followup.md#league) freezes the other two founders when testing a learner. |
 | **Team** | The slot an arm occupies in a match: `Team 1`, `Team 2`, `Team 3`. Renamed from `Equipe N` on 2026-09-27 ([provenance](09_reproducibility.md#localisation-rename)). |
 | **Paradigm** | Synonym for arm as stored in the `paradigm` column of every artefact. |
 | **Match** | One episode, terminated by wipeout or duration. The unit of a PPO update. |
-| **Recorded match** | A match written to the CSVs — one in every `RL_METRICS_EVERY_MATCHES = 10`. |
+| **Recorded match** | A match written to the CSVs — every 10 matches in the default training entry point and every 100 by default in `run_experiment.py`. |
 | **Cumulative match** | Any match played; the denominator behind `summary.json`. |
 | **Variant** | One geometry/physics configuration. Fixed for evaluation, sampled per match during training. |
 | **Waypoint action** | The 8-element discrete action: one of four target roles × a shoot bit. Movement and aiming are executed by a hand-written controller on top of it. |

@@ -16,8 +16,8 @@ DOC = ROOT / "docs" / "09_reproducibility.md"
 GROUPS = [
     (
         "Follow-up study",
-        "Re-measured JAX curves, the A-64 learning-rate screen and league pilot. Full-budget runs are "
-        "reported separately from pilots (docs/13).",
+        "The [completed comparisons and league](13_followup.md) include three ten-seed studies, "
+        "six generations of league training, the learning-rate screen, pilot and historical JAX curves.",
         ("results/followup/",),
     ),
     (
@@ -80,12 +80,9 @@ GROUPS = [
     ),
     (
         "QMIX/VDN smoke test and league mechanics check",
-        "The two runs behind [§ 8.16](08_results.md#qmix-benchmark) and [§ 8.17](08_results.md#league-benchmark), "
-        "both **mechanism checks and not measurements**: `scripts/train_qmix_study.py` trains QMIX, VDN and CTDE "
-        "for 4,000 steps at three seeds (`study_qmix/`, its nine checkpoints in Git LFS), and "
-        "`scripts/train_league.py` plays rating and payoff bookkeeping over freshly initialised controllers "
-        "(`league_campaign/`) -- no policy carries weights from one league generation to the next "
-        "([A-58](11_code_audit.md#the-league-campaign-trained-nothing-and-its-write-up-said-it-did)).",
+        "Historical checks only. The 4,000-step QMIX/VDN pilot used three seeds. The original "
+        "league run discarded weights between generations ([A-58](11_code_audit.md#the-league-campaign-trained-nothing-and-its-write-up-said-it-did)). "
+        "The trained league records are under `results/followup/league/`.",
         ("results/study_qmix/", "results/league_campaign/"),
     ),
     (

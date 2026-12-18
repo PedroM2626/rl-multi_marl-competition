@@ -1,14 +1,13 @@
 # RL Multi MARL Competition
 
-A 3D battle arena with **nine agents — three teams of three** — where each team is trained with PPO
-using JAX, while Rust handles batched movement and collision checks. The headline study was
-produced by the earlier PyTorch runtime; the current JAX/Rust runtime has since re-trained it twice — once
-unchanged and once with every docs/10 remedy on ([§ 8.14](docs/08_results.md#v3)). The architectures compete against each other inside one engine, so the competitive outcome is
-itself the measurement.
+Nine agents compete in three teams of three. The shared engine uses JAX for training and an optional
+Rust extension for movement and collisions. The original PyTorch study compared six PPO architectures.
+The [JAX replication](docs/08_results.md#v3) and the [follow-up](docs/13_followup.md) cover the original
+comparisons, QMIX, VDN, a shared-reward MAPPO variant and a six-generation league.
 
 > **Full technical documentation lives in [`docs/`](docs/README.md)** — system model, MDP
 > formalisation, architectures, optimisation, protocol, results with confidence intervals and power
-> analysis, reproducibility, limitations, and a 63-item code audit. This file is the quick start.
+> analysis, reproducibility, limitations, and a 64-item code audit. This file is the quick start.
 
 [Research dashboard](docs/dashboard.html) · [Follow-up protocol, evidence and limitations](docs/13_followup.md)
 
@@ -48,13 +47,14 @@ Honest summary of what is finished and what is not:
 | Checkpoints committed | yes — newly versioned, and loadable by the current code | yes, re-promoted from the study |
 | Historical PyTorch training replay | verified | verified with `--no-mlflow` |
 | Current JAX/Rust training replay | the whole study re-trained on it, 10 seeds ([§ 8.14](docs/08_results.md#v3)): the null reproduces, the leader changes | same |
-| QMIX / VDN value factorisation | In the [published comparison](docs/08_results.md#qmix-benchmark) (10 seeds × 500k steps), CTDE's lead cleared Bonferroni only at width 128. QMIX and VDN did not separate. These untuned runs predate the A-61 target fixes. [A-64](docs/11_code_audit.md#timeout-bootstrap) now uses post-action observations at timeout. | shared |
-| Structured league (Elo, payoff matrix, PFSP, Nash solver) | The script now carries weights across generations, trains exploiters and freezes anchors. The [committed run](docs/08_results.md#league-benchmark) tested ratings over untrained controllers. A full training campaign is pending. | shared |
+| QMIX / VDN value factorisation | [Original runs](docs/08_results.md#qmix-benchmark) predate A-61 and A-64. The [corrected comparison](docs/13_followup.md#full-budget-comparisons) used a tuned common learning rate and cycled spawns. | shared |
+| MAPPO | Shared local actor, global critic, team reward and per-agent GAE. Ten seeds against CTDE and DTE. | shared |
+| Structured league | [Ten seeds, six generations](docs/13_followup.md#league) with frozen-opponent evaluations. The [earlier run](docs/08_results.md#league-benchmark) tested bookkeeping only. | shared |
 | Study with every docs/10 remedy on (v3) | 10 seeds × 500k steps: between-seed SD halved for all six arms, CTDE above CTE on all ten seeds (*p* = 0.002) ([§ 8.14](docs/08_results.md#v3)) | 10 seeds, nothing separates |
 | Which remedy does it | `SPAWN_CYCLE_PER_MATCH` and `ARENA_LAYOUT=symmetric` one at a time, 10 seeds each, then the same checkpoints re-read with the key flipped in the evaluation only: both act through the held-out readout, neither through training ([§ 8.14](docs/08_results.md#which-remedy)) | same |
 | v3 checkpoints on the opponent scales | versioned, and played on the round-robin (30,000 matches, 12 of 15 pairs separate, CTDE-Comm fifth), the random and the scripted scale ([§ 8.14](docs/08_results.md#v3-pools)) | same |
 | Scripted-opponent scale | 4,500 matches, the study's ten blocks against an engage-and-fire rule: trained arms win 0.248–0.347, about an equal team's share ([§ 8.11](docs/08_results.md#scripted-opponents)) | shared |
-| MLflow tracking | n/a | wired, but only **1 logged point** for the 100k run |
+| MLflow tracking | n/a | first match, periodic and final metrics. The historical 100k run logged one point |
 | Cross-experiment round-robin | 30,000 matches, all six arms on common opponents, 10 checkpoint sets x 5 harness seeds — every replicate either experiment trained (shared, run from `ctde_arena/`) | same |
 | Absolute strength vs random opponents | 4,500 matches over all 10 checkpoint sets — the same population as the round-robin — slot-matched null 0.330 ([§ 8.11](docs/08_results.md#absolute-strength)) | same |
 | Round-robin re-measured under arena v2 | the same 60 networks under the v2 rule, 30,000 matches at the headline's ten blocks: the same 17,614 wipeout matches, top of the ordering intact, bottom swapped (CTE last under the committed rule, DTE last under v2), and 8 pairs separate instead of 4 ([§ 8.12](docs/08_results.md#arena-v2-pool)) | same |
@@ -166,6 +166,23 @@ own `.env`, `requirements.txt` and `data/`, and the `.env` is what picks the arm
 the experiment's own directory**.
 
 ## Results at a glance
+
+### December 2026 follow-up
+
+Each comparison used ten independent training seeds, 500,000 steps per seed and 150 final matches per seed.
+The percentages are mean greedy win rates within each three-way matchup.
+
+| Setting | Mean win rates |
+|---|---|
+| [Matched parameter target](results/followup/matched/README.md) | CTDE 54.00% · QMIX 21.53% · VDN 22.20% |
+| [Width 128](results/followup/width128/README.md) | CTDE 55.27% · QMIX 19.73% · VDN 20.00% |
+| [MAPPO comparison](results/followup/mappo/README.md) | MAPPO 36.80% · CTDE 32.20% · DTE 28.93% |
+
+CTDE led both factorised methods after correction for three paired tests per setting. The MAPPO
+comparison had no significant pair. [Chapter 13](docs/13_followup.md) explains the changes in learning
+rate and spawn cycling and reports separate league results against frozen founders.
+
+### Original study
 
 Held-out greedy win rate, 10 independent replicates per experiment at 500,000 steps, 150 evaluation matches
 each, with the paradigm-to-slot assignment rotated across seeds, trained on the PyTorch runtime. Full analysis:
@@ -295,7 +312,8 @@ cd ../..
 
 The Rust extension is optional for source-only use; building it enables the native movement and collision
 path. There is one crate and one engine: `ctde_arena/src` is a shim onto `src/marl_arena`, so the same
-environment and build serve both experiments.
+native build serves both experiments. To run experiment 2 with MLflow in this environment, also install
+`pip install -r ctde_arena/requirements.txt`. Install `requirements-pettingzoo.txt` for the upstream API tests.
 
 The checkpoints are Git LFS objects: run `git lfs install` before cloning (or `git lfs pull` after), or the
 checkout holds pointer files and nothing that loads a policy will run.
@@ -314,7 +332,12 @@ checkout holds pointer files and nothing that loads a policy will run.
 | `python scripts/run_study.py --steps 500000 --seeds 1,2,3,4,5,6,7,8,9,10 --jobs 20` | root | Fan both experiments out and collect `results/study/` |
 | `python scripts/report_study.py` | root | All study tables, paired tests, Fisher tests and forward power |
 | `python scripts/plot_study.py --runs-dir <runs> --out <results>` | root | Learning curves of a campaign evaluated after A-60 (the PyTorch study's were withdrawn); repeat `--runs-dir` to add `ctde_arena/data/<runs>` for experiment 2 |
-| `bash scripts/run_item19_campaign.sh` | root | QMIX / VDN / CTDE at matched parameters and at width 128, then the JAX study's learning curves re-measured, then the QMIX checkpoints versioned ([§ 8.16](docs/08_results.md#qmix-benchmark), [§ 8.1](docs/08_results.md#learning-curves)); about 6.7 hours at four jobs |
+| `bash scripts/run_item19_campaign.sh` | root | Original item 19 launcher. It reuses existing outputs. Use the follow-up commands for the corrected comparison. |
+| `python scripts/run_followup.py --jobs 3` | root | Screen learning rates and train the two factorised comparisons and MAPPO |
+| `python scripts/run_league_study.py` | root | Train the six-generation league for seeds 1–10 |
+| `python scripts/collect_followup.py --require-all` | root | Validate complete groups and export results from local training directories |
+| `python scripts/build_dashboard.py` | root | Rebuild the offline dashboard from versioned results |
+| `python scripts/check_pettingzoo.py` | root | Run the upstream parallel API and seed tests after installing `requirements-pettingzoo.txt` |
 | `python scripts/random_baseline.py --matches 300 --policy uniform` | either | Untrained reference point |
 | `python scripts/promote_run.py --experiment exp1 --seed median` | root | Copy one replicate into the versioned `data/` |
 | `bash scripts/run_item16_campaign.sh` | root | The v3 checkpoints on the round-robin, random and scripted scales, then the two single-key arms ([§ 8.14](docs/08_results.md#which-remedy)); `bash scripts/run_remedy_readout.sh` re-reads their checkpoints with the key flipped in the evaluation |
@@ -414,7 +437,7 @@ and a positive value samples the policy's softmax at that temperature
 │   ├── models.py               # snapshots, TeamMetrics.as_summary, MatchResult
 │   ├── controllers/            # base.py (features, rays), rl_controller.py (all six arms), scripted.py
 │   ├── rl/                     # actions, buffer + GAE, networks, ppo, qmix/vdn, league (past-self pool; league rating machinery)
-│   ├── env/                    # pettingzoo_env.py: ParallelEnv-style interface, no PettingZoo dependency
+│   ├── env/                    # pettingzoo_env.py: ParallelEnv with optional PettingZoo and Gymnasium
 │   ├── systems/                # match_variant, simulation, vector (batched evaluator), metrics, plotting
 │   └── ui/dashboard.py         # in-game overlay text
 ├── tests/                      # counts in the status table above; incl. tree-parity, collision geometry, the round-robin statistics, the checkpoint-archive pairing and artefact-path portability
@@ -423,6 +446,7 @@ and a positive value samples the policy's softmax at that temperature
 │   ├── study/                  # per_seed_metrics.csv, analysis.json
 │   ├── study_jax/  study_v3/   # the JAX re-training and the v3 study (§ 8.14)
 │   ├── readout_remedies/       # the same checkpoints re-read with a slot remedy flipped in the evaluation
+│   ├── followup/              # corrected comparisons, MAPPO and league evaluations
 │   ├── study_v2/  study_3m/    # arena v2 and the 3 M-step budget
 │   ├── ablation_*/             # configuration ablations, PyTorch and JAX (§ 8.13)
 │   ├── cross_arena*/           # round-robin pools and their per-run records
