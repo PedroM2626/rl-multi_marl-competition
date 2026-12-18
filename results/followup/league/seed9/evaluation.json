@@ -1,0 +1,110 @@
+[
+  {
+    "generation": 1,
+    "policy": "main_qmix",
+    "wins": 148,
+    "matches": 150
+  },
+  {
+    "generation": 1,
+    "policy": "main_vdn",
+    "wins": 46,
+    "matches": 150
+  },
+  {
+    "generation": 1,
+    "policy": "main_ctde",
+    "wins": 74,
+    "matches": 150
+  },
+  {
+    "generation": 2,
+    "policy": "main_qmix",
+    "wins": 92,
+    "matches": 150
+  },
+  {
+    "generation": 2,
+    "policy": "main_vdn",
+    "wins": 32,
+    "matches": 150
+  },
+  {
+    "generation": 2,
+    "policy": "main_ctde",
+    "wins": 87,
+    "matches": 150
+  },
+  {
+    "generation": 3,
+    "policy": "main_qmix",
+    "wins": 150,
+    "matches": 150
+  },
+  {
+    "generation": 3,
+    "policy": "main_vdn",
+    "wins": 62,
+    "matches": 150
+  },
+  {
+    "generation": 3,
+    "policy": "main_ctde",
+    "wins": 92,
+    "matches": 150
+  },
+  {
+    "generation": 4,
+    "policy": "main_qmix",
+    "wins": 150,
+    "matches": 150
+  },
+  {
+    "generation": 4,
+    "policy": "main_vdn",
+    "wins": 20,
+    "matches": 150
+  },
+  {
+    "generation": 4,
+    "policy": "main_ctde",
+    "wins": 89,
+    "matches": 150
+  },
+  {
+    "generation": 5,
+    "policy": "main_qmix",
+    "wins": 148,
+    "matches": 150
+  },
+  {
+    "generation": 5,
+    "policy": "main_vdn",
+    "wins": 50,
+    "matches": 150
+  },
+  {
+    "generation": 5,
+    "policy": "main_ctde",
+    "wins": 82,
+    "matches": 150
+  },
+  {
+    "generation": 6,
+    "policy": "main_qmix",
+    "wins": 139,
+    "matches": 150
+  },
+  {
+    "generation": 6,
+    "policy": "main_vdn",
+    "wins": 63,
+    "matches": 150
+  },
+  {
+    "generation": 6,
+    "policy": "main_ctde",
+    "wins": 78,
+    "matches": 150
+  }
+]

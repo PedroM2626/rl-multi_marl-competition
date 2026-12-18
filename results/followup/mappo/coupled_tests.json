@@ -1,0 +1,121 @@
+{
+  "exp4": {
+    "replicates": 10,
+    "friedman": {
+      "chi2": 0.6667,
+      "df": 2,
+      "p": 0.7165,
+      "mean_rank": {
+        "CTDE": 2.2,
+        "DTE": 1.85,
+        "MAPPO": 1.95
+      }
+    },
+    "pairwise_sign_flip": {
+      "CTDE vs DTE": {
+        "mean_difference": 0.0327,
+        "sign_flip_p": 0.6953
+      },
+      "CTDE vs MAPPO": {
+        "mean_difference": -0.046,
+        "sign_flip_p": 0.5762
+      },
+      "DTE vs MAPPO": {
+        "mean_difference": -0.0787,
+        "sign_flip_p": 0.125
+      }
+    },
+    "secondary_bootstrap": {
+      "CTDE": {
+        "eval_eliminations_per_match": {
+          "mean": 2.2173,
+          "ci95": [
+            1.738,
+            2.694
+          ]
+        },
+        "eval_mean_survival": {
+          "mean": 17.7059,
+          "ci95": [
+            13.0423,
+            23.5346
+          ]
+        },
+        "eval_shots_per_match": {
+          "mean": 90.3633,
+          "ci95": [
+            63.3007,
+            125.1593
+          ]
+        },
+        "eval_shot_accuracy": {
+          "mean": 0.0289,
+          "ci95": [
+            0.0214,
+            0.0384
+          ]
+        }
+      },
+      "DTE": {
+        "eval_eliminations_per_match": {
+          "mean": 1.9327,
+          "ci95": [
+            1.634,
+            2.2046
+          ]
+        },
+        "eval_mean_survival": {
+          "mean": 16.9255,
+          "ci95": [
+            13.3591,
+            20.5687
+          ]
+        },
+        "eval_shots_per_match": {
+          "mean": 86.584,
+          "ci95": [
+            67.8026,
+            106.4067
+          ]
+        },
+        "eval_shot_accuracy": {
+          "mean": 0.0246,
+          "ci95": [
+            0.0196,
+            0.0295
+          ]
+        }
+      },
+      "MAPPO": {
+        "eval_eliminations_per_match": {
+          "mean": 2.1833,
+          "ci95": [
+            1.9573,
+            2.4207
+          ]
+        },
+        "eval_mean_survival": {
+          "mean": 17.8738,
+          "ci95": [
+            14.0225,
+            22.6943
+          ]
+        },
+        "eval_shots_per_match": {
+          "mean": 94.5807,
+          "ci95": [
+            74.7373,
+            115.9473
+          ]
+        },
+        "eval_shot_accuracy": {
+          "mean": 0.0257,
+          "ci95": [
+            0.0207,
+            0.0307
+          ]
+        }
+      }
+    }
+  }
+}

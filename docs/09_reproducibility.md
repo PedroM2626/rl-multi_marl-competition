@@ -662,7 +662,7 @@ inclination to replay 4,500 matches.
 
 ## 9.7 Artefact inventory
 
-Every versioned experiment artefact (904 files), with SHA-256 for integrity checking. Regenerate this section with `python scripts/report_inventory.py`; it is built from `git ls-files`, so it cannot drift from what is actually committed, and each hash is of the blob Git stores rather than of the file on disk — a text artefact checked out with CRLF on Windows hashes differently from the same committed bytes on Linux, and a reader on any platform should be able to reproduce this column.
+Every versioned experiment artefact (980 files), with SHA-256 for integrity checking. Regenerate this section with `python scripts/report_inventory.py`; it is built from `git ls-files`, so it cannot drift from what is actually committed, and each hash is of the blob Git stores rather than of the file on disk — a text artefact checked out with CRLF on Windows hashes differently from the same committed bytes on Linux, and a reader on any platform should be able to reproduce this column.
 
 **Follow-up study.** Re-measured JAX curves, the A-64 learning-rate screen and league pilot. Full-budget runs are reported separately from pilots (docs/13).
 
@@ -670,6 +670,77 @@ Every versioned experiment artefact (904 files), with SHA-256 for integrity chec
 |---|---:|---|
 | `results/followup/exp1_curves.json` | 3,187 | `f24ecdd6ff7b49d8c9420b800654328a27591007ccd61882a83ccf56ef8d832b` |
 | `results/followup/exp2_curves.json` | 3,330 | `fbadf0600b9233066a6ac96af1a36e70599000abdd20b019e5ec0179cfef6ca2` |
+| `results/followup/league/founder_eval.csv` | 448 | `e452606a050a2039337af387dea0ea45278f052971715d129e4dec97fbad88a1` |
+| `results/followup/league/seed1/blocks.json` | 5,056 | `67ed702323c44f50868931ef9df210c38ce8b36a65a8b1b96278a18c4b5f3f3d` |
+| `results/followup/league/seed1/elo_history.csv` | 2,539 | `bcfa752831054c6801089762675b75bf8cb5788119042be8a644dd822b335b56` |
+| `results/followup/league/seed1/evaluation.json` | 1,662 | `41fcaa648e75bfb8ce7cd549a79f13b5534d60f8d9b3e623192a25c5204e0623` |
+| `results/followup/league/seed1/leaderboard.json` | 1,360 | `f3628979669b50dd114e36de6ec5fe8227fdd3872ad92932cec6a729ec5486e3` |
+| `results/followup/league/seed1/nash_equilibrium.json` | 301 | `821aa6cd898dbd8225c77a8b601efbb9db08c49fcb7f22791448b878ce323fc6` |
+| `results/followup/league/seed1/pairs.json` | 2,696 | `ead487d34124630173026b9de122edee84437864bdf7fd464d937cc9c233f7f9` |
+| `results/followup/league/seed10/blocks.json` | 5,097 | `c27522aa1bcc8ec0d0f62845cf33bedc2c46a315afc7facf380835e266ca06d6` |
+| `results/followup/league/seed10/elo_history.csv` | 2,588 | `111b1b224e177acd07acff37c3dcf8e53899a74117d63e0b7ceb2b8cd8407536` |
+| `results/followup/league/seed10/evaluation.json` | 1,665 | `f17b3ff25f656ab6e33075230e2199ff5b845db7b43e05c105e3c91ece25c3e3` |
+| `results/followup/league/seed10/leaderboard.json` | 1,369 | `155649dd3c005a77d813082350375f8891d522c4e85fdda1f15b5fa66b461529` |
+| `results/followup/league/seed10/nash_equilibrium.json` | 304 | `421f9666355335b26c253e2097d6fb79fcfd4c074c82f688b6b8bb5a2a52bb47` |
+| `results/followup/league/seed10/pairs.json` | 3,570 | `ecd136e5d430f975db4f15a856789c98ada080c3b182dfbcfcb83ec56ec273fe` |
+| `results/followup/league/seed2/blocks.json` | 5,093 | `3882fc0b4002e95a6d1d4c231e1637b26f4be43c082d6f8b299c265e7a32c7bf` |
+| `results/followup/league/seed2/elo_history.csv` | 2,611 | `874c82376c5efd8b6d105bd15f624b483de0ccc9375d68b6b28ca37f24740e7c` |
+| `results/followup/league/seed2/evaluation.json` | 1,656 | `14e91ec7d91927af7b37b78a27c4737ea00806cfc195a154e0356944fa7879bc` |
+| `results/followup/league/seed2/leaderboard.json` | 1,370 | `a2b66b42acef821790a5f5ab30bdc172ce095d01db9630c0e7a78d13ed75e936` |
+| `results/followup/league/seed2/nash_equilibrium.json` | 306 | `41cf99239c496fdef174ca2cf01c1bfeadb25015c6b07e6ae052041d98547ba1` |
+| `results/followup/league/seed2/pairs.json` | 3,797 | `77df254386daca45738d6cc8a40d787b2a9e91087fa878d28909b11b25d6f336` |
+| `results/followup/league/seed3/blocks.json` | 5,054 | `664bdb26195eae7704ac7e1bbb19e2d906797dd55d79e8bc560a3102688e729a` |
+| `results/followup/league/seed3/elo_history.csv` | 2,575 | `2b6e09b86dcc8caa6bcf77595346971a8ea584f6d4ff82eb385634bead012ca7` |
+| `results/followup/league/seed3/evaluation.json` | 1,652 | `af1ba355de36d267952cade36f52a97d43b4b392c65d2e1d2123e160dfe29675` |
+| `results/followup/league/seed3/leaderboard.json` | 1,367 | `d36a0442390cd9efe83395ddeb79d033762a6bd06a9c3182c2b3c13a9710d3c6` |
+| `results/followup/league/seed3/nash_equilibrium.json` | 308 | `8cd4cb456dc345db7e267a9a46d8fc248dd051d376da8e2a096dbf2079f34d20` |
+| `results/followup/league/seed3/pairs.json` | 3,542 | `dbee6b3a2d0f8bd06b19c0870aecc3c284f742716449dddc5b14b98bc0ae088f` |
+| `results/followup/league/seed4/blocks.json` | 5,070 | `ea59aedf32f99a08e06fb761cd5203fc282c7dad267260c583291ea0a170ec77` |
+| `results/followup/league/seed4/elo_history.csv` | 2,594 | `94abff3bd90e324ab9cfc05aef2acac5f6874e7e6fcb5acdbf8b7aaccaa03945` |
+| `results/followup/league/seed4/evaluation.json` | 1,659 | `11b55ba20ee07174e7f91afc6fd0207f037d14b22a69e9709c66104879a4aad1` |
+| `results/followup/league/seed4/leaderboard.json` | 1,369 | `e52736ef818d145a7ccc7b8704fc5490bab7d0c819b9b483b8cc14a222839d86` |
+| `results/followup/league/seed4/nash_equilibrium.json` | 309 | `2d9575a01f28fe00e2e71ce151bc51ccf257b44796403d32f6cb69fa547da71b` |
+| `results/followup/league/seed4/pairs.json` | 3,601 | `490a09616bdcdc331d1eac3cf71b85f28954f4742e9df1da52d10dec8ff5fb92` |
+| `results/followup/league/seed5/blocks.json` | 5,080 | `04dc82ac041ccdb70fe7b3d4dd21466f9e888e8e0d22ea75dec3e8fc7b5becfa` |
+| `results/followup/league/seed5/elo_history.csv` | 2,625 | `a42164d375f101208ca0695c9665e671fe38ee46787183d8f67e5703ca5e67df` |
+| `results/followup/league/seed5/evaluation.json` | 1,669 | `e95dfd3f9b0790a25644a86f5ae36358c44bcf532b2162cca9c18c8ca1949060` |
+| `results/followup/league/seed5/leaderboard.json` | 1,368 | `ab50df149aa9055b46862d117aa62740b5067f4b3f00b410ca478bbaa325324f` |
+| `results/followup/league/seed5/nash_equilibrium.json` | 308 | `5c7979582cd5284991831c6e69aa790988dcbbb9de208d21b31142ede5315688` |
+| `results/followup/league/seed5/pairs.json` | 3,600 | `f2389a4e81a0c127ab6733087e9340eb3d3dd0c1caab346db822a3cd46df6fed` |
+| `results/followup/league/seed6/blocks.json` | 5,077 | `f045c31c11404dbfdfe1ba05756d3a983b4ade2c2a60225941aea91fbbe84d53` |
+| `results/followup/league/seed6/elo_history.csv` | 2,621 | `7a6087bc4146a061ceea452a8dd7410febd1e7b06d380af560761dca0f6f3b4f` |
+| `results/followup/league/seed6/evaluation.json` | 1,652 | `224777fe9ed256a9580bf7f1e1c5354a4b622dc576439bc925d1c51b574f85ce` |
+| `results/followup/league/seed6/leaderboard.json` | 1,371 | `a5d4aa93f25fa5a99ae3f73e91fb3226d233427f51359f62692e55b96edb4702` |
+| `results/followup/league/seed6/nash_equilibrium.json` | 310 | `f74dc7818a78f5b80f52781cd79c27db467765f379865e65021273f6e7e9993a` |
+| `results/followup/league/seed6/pairs.json` | 3,575 | `ffe44a51dfb09f4c0d9c0fb3637612c19b5284b702eed7f2b2b5024481eb5abe` |
+| `results/followup/league/seed7/blocks.json` | 5,059 | `490dc11241798f6ff4d82adfc03b824bda1dc87d8d9a5bc834fffd8e6a074f31` |
+| `results/followup/league/seed7/elo_history.csv` | 2,616 | `8b26952f0372e39f18af1080ba87a6ccb1e4e03de9b4c063088083230a5ef42e` |
+| `results/followup/league/seed7/evaluation.json` | 1,661 | `2ab19412cb23a8886963bc6fa72b0b515800b76ba1d4100190fe717ba3208b8d` |
+| `results/followup/league/seed7/leaderboard.json` | 1,369 | `8ef69212a28f190b329ffdbdb306ad396b305dadadda98393e82cdec56fad12d` |
+| `results/followup/league/seed7/nash_equilibrium.json` | 310 | `b8e4e3fa28e9b3181af572181a25e581d4d6e0b5c9b7e8f8f7243b0f82d37294` |
+| `results/followup/league/seed7/pairs.json` | 3,142 | `89ec7334f792ef116b17161ee072b4bcc96d549ecae4f79161e2c743b846313c` |
+| `results/followup/league/seed8/blocks.json` | 5,075 | `26b705d3b79f58d7a02f4c2119912763007d0a7de2b9bd9e7ad0874861e56fd2` |
+| `results/followup/league/seed8/elo_history.csv` | 2,620 | `4dd0c7847c81ca01fb1963e2e01f5463e2af9e888560e76edd9b8954f87e18e9` |
+| `results/followup/league/seed8/evaluation.json` | 1,656 | `546fe96c5f71581447b153963eadc1a61015bd55b887e7a61c11c9f985b4654c` |
+| `results/followup/league/seed8/leaderboard.json` | 1,372 | `5325721166bc6b2531daad54fe2b7db7a83900dafa725b528ee25dff008406a1` |
+| `results/followup/league/seed8/nash_equilibrium.json` | 309 | `f97b40dda1571da7209b16b9363850c428728b64e6231db11d1550f459dc8bd6` |
+| `results/followup/league/seed8/pairs.json` | 3,575 | `1bd658f5616da5bb55c1f92264d380d88b916314d69f6f793f836db9c4200590` |
+| `results/followup/league/seed9/blocks.json` | 5,105 | `9e669e0df35adf8ea87869d3f5def8f7ef8d5d8e0e55c68e1e155ddde1509d0a` |
+| `results/followup/league/seed9/elo_history.csv` | 2,616 | `5e8aaf2718747d8a557cb90703410d6394fa80e53e0f0f20e3100bc6d730822e` |
+| `results/followup/league/seed9/evaluation.json` | 1,657 | `5ccff7d8fa05bb7681129a4a90b7a8404fc201f604cffeb7e1ef5b5a3e81ba40` |
+| `results/followup/league/seed9/leaderboard.json` | 1,371 | `0a947c97a8cc75eaa807c2e0165cf40576ae37e8a0c095df5fa5264ffba571a5` |
+| `results/followup/league/seed9/nash_equilibrium.json` | 308 | `cdf0a9d08a8cfca0f06bdfcce5fdd077b70cf9f95db67afdf4e6f15491405e1a` |
+| `results/followup/league/seed9/pairs.json` | 3,139 | `7c28e8f9ade8e21c3334aad8eb5391dfce4d8cf14773c8c5d02426e4c8020c20` |
+| `results/followup/mappo/README.md` | 532 | `6e7bb4ab716662c98fbccb1a44f1e2ee10f84007f0d837820f152c8f4513e32b` |
+| `results/followup/mappo/coupled_tests.json` | 2,380 | `65e5bb5fd2a068e3677323ce9bb527f5b948013699205728170a3723b948d3bf` |
+| `results/followup/mappo/curves.json` | 3,221 | `79fc245178b32af1eac671a936257fb2ccaca3d9d9c00b76af5c06ea870d1d54` |
+| `results/followup/mappo/per_seed_metrics.csv` | 2,635 | `c0a0b909e13fa72d8439194f36119979825038f7cee259b26033c379ab549849` |
+| `results/followup/mappo/protocol.json` | 315 | `da548c69b03d9f1d13da4c701f7f65132128cfeb3f88e3757ba8ae7b0182de9f` |
+| `results/followup/matched/README.md` | 533 | `e8992717705cd17ccf88da5cd9060c32b4bd028a426270a8f0f02497794f8394` |
+| `results/followup/matched/coupled_tests.json` | 2,366 | `1720f877db970273be34472a555242ad773d03185efa0b03d65e678c90d32f18` |
+| `results/followup/matched/curves.json` | 3,192 | `f76563ad1e8a0c910b0595a158cc4845560c4e007a7a56129321809d794a1444` |
+| `results/followup/matched/per_seed_metrics.csv` | 2,669 | `697df4ef13b413751396353d13f7b272c94132c704dab5bc88ac8a0cbd567e63` |
+| `results/followup/matched/protocol.json` | 319 | `23594e933a1f43aa9ef74b25731c3ffaca9d67053b63c2eff9fdb57d3b4a2191` |
 | `results/followup/pilot/blocks.json` | 2,036 | `2beacac517c1e5fdf3d0ff304a0c70bd3cc117b581aa58072c68bc3630b62c42` |
 | `results/followup/pilot/elo_history.csv` | 856 | `9969c490f277d5aa66773e2774ca98efad57b5e08bd6287db24c2b5b561292c4` |
 | `results/followup/pilot/evaluation.json` | 800 | `634b312090359d3a19467ff1bcb211fb1ba2995b11b6167d52129f14418114de` |
@@ -681,6 +752,11 @@ Every versioned experiment artefact (904 files), with SHA-256 for integrity chec
 | `results/followup/validation_0.00025/protocol.json` | 269 | `7a8d5762f51b34c4b43ba9a944f8252e8606305b83fda2bd6bfce5970a6130cc` |
 | `results/followup/validation_0.0005/per_seed_metrics.csv` | 922 | `6b24608a248d799cbc4bd62cf56060b1698691aa0406e323942a2208be9bf36d` |
 | `results/followup/validation_0.0005/protocol.json` | 267 | `b1d664bfd50c018f103195452643b1b08d778750899b5b1f790887e34f7771b0` |
+| `results/followup/width128/README.md` | 534 | `9e04b622bdd2194cfcf79e940f6376a246b3b63d5e099c9128e3fb9424be83db` |
+| `results/followup/width128/coupled_tests.json` | 2,365 | `6ffa21355c0ece36fa4967d4750805c2c662a4f4c3e7a89a5a9efff35f67ad4a` |
+| `results/followup/width128/curves.json` | 3,206 | `199587a7c1706ae9ffebdc0acc9e2846807c985899aae0a0db262e3afeea6bf9` |
+| `results/followup/width128/per_seed_metrics.csv` | 2,671 | `f55637dae9b691ede3ac98351f7323d155ce9d8c1b3a1935670f8f7cd9302273` |
+| `results/followup/width128/protocol.json` | 315 | `b0a0bbd95a96e3497cdbf0970220125780585ce8c3f0f25d9cdb220fd350d940` |
 
 **Promoted replicate.** The artefacts that match the current code. Chosen by `promote_run.py --seed median`, which is the replicate with the least L1 distance to the per-arm study means; `PROVENANCE.json` records the choice and the full run summary behind it.
 

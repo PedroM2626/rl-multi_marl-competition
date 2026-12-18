@@ -1,0 +1,290 @@
+[
+  {
+    "generation": 1,
+    "policy": "main_qmix",
+    "slot": "Team 2",
+    "opponents": [
+      "main_ctde",
+      "main_vdn"
+    ],
+    "games": 261,
+    "steps": 83644,
+    "paradigm": "QMIX"
+  },
+  {
+    "generation": 1,
+    "policy": "main_vdn",
+    "slot": "Team 3",
+    "opponents": [
+      "main_qmix",
+      "main_ctde"
+    ],
+    "games": 343,
+    "steps": 83447,
+    "paradigm": "VDN"
+  },
+  {
+    "generation": 1,
+    "policy": "main_ctde",
+    "slot": "Team 1",
+    "opponents": [
+      "main_qmix",
+      "main_vdn"
+    ],
+    "games": 232,
+    "steps": 83359,
+    "paradigm": "CTDE"
+  },
+  {
+    "generation": 2,
+    "policy": "main_qmix",
+    "slot": "Team 3",
+    "opponents": [
+      "main_ctde",
+      "main_vdn"
+    ],
+    "games": 369,
+    "steps": 83497,
+    "paradigm": "QMIX"
+  },
+  {
+    "generation": 2,
+    "policy": "main_vdn",
+    "slot": "Team 1",
+    "opponents": [
+      "main_qmix",
+      "main_ctde"
+    ],
+    "games": 302,
+    "steps": 83997,
+    "paradigm": "VDN"
+  },
+  {
+    "generation": 2,
+    "policy": "main_ctde",
+    "slot": "Team 2",
+    "opponents": [
+      "main_qmix",
+      "main_vdn"
+    ],
+    "games": 313,
+    "steps": 83468,
+    "paradigm": "CTDE"
+  },
+  {
+    "generation": 3,
+    "policy": "main_qmix",
+    "slot": "Team 1",
+    "opponents": [
+      "anchor_main_qmix_g2",
+      "main_ctde"
+    ],
+    "games": 371,
+    "steps": 83366,
+    "paradigm": "QMIX"
+  },
+  {
+    "generation": 3,
+    "policy": "main_vdn",
+    "slot": "Team 2",
+    "opponents": [
+      "main_qmix",
+      "anchor_main_qmix_g2"
+    ],
+    "games": 157,
+    "steps": 84656,
+    "paradigm": "VDN"
+  },
+  {
+    "generation": 3,
+    "policy": "main_ctde",
+    "slot": "Team 3",
+    "opponents": [
+      "exploiter_main_qmix_g2",
+      "main_qmix"
+    ],
+    "games": 258,
+    "steps": 84274,
+    "paradigm": "CTDE"
+  },
+  {
+    "generation": 3,
+    "policy": "exploiter_main_qmix_g2",
+    "slot": "Team 1",
+    "opponents": [
+      "main_vdn",
+      "main_ctde"
+    ],
+    "games": 101,
+    "steps": 83517,
+    "paradigm": "QMIX"
+  },
+  {
+    "generation": 4,
+    "policy": "main_qmix",
+    "slot": "Team 2",
+    "opponents": [
+      "main_ctde",
+      "main_vdn"
+    ],
+    "games": 150,
+    "steps": 85163,
+    "paradigm": "QMIX"
+  },
+  {
+    "generation": 4,
+    "policy": "main_vdn",
+    "slot": "Team 3",
+    "opponents": [
+      "exploiter_main_qmix_g2",
+      "main_qmix"
+    ],
+    "games": 122,
+    "steps": 83888,
+    "paradigm": "VDN"
+  },
+  {
+    "generation": 4,
+    "policy": "main_ctde",
+    "slot": "Team 1",
+    "opponents": [
+      "main_qmix",
+      "main_vdn"
+    ],
+    "games": 137,
+    "steps": 83419,
+    "paradigm": "CTDE"
+  },
+  {
+    "generation": 4,
+    "policy": "exploiter_main_qmix_g2",
+    "slot": "Team 2",
+    "opponents": [
+      "main_qmix",
+      "main_ctde"
+    ],
+    "games": 145,
+    "steps": 85326,
+    "paradigm": "QMIX"
+  },
+  {
+    "generation": 5,
+    "policy": "main_qmix",
+    "slot": "Team 3",
+    "opponents": [
+      "exploiter_main_qmix_g2",
+      "exploiter_main_ctde_g4"
+    ],
+    "games": 135,
+    "steps": 83527,
+    "paradigm": "QMIX"
+  },
+  {
+    "generation": 5,
+    "policy": "main_vdn",
+    "slot": "Team 1",
+    "opponents": [
+      "anchor_main_ctde_g4",
+      "anchor_main_qmix_g2"
+    ],
+    "games": 146,
+    "steps": 83378,
+    "paradigm": "VDN"
+  },
+  {
+    "generation": 5,
+    "policy": "main_ctde",
+    "slot": "Team 2",
+    "opponents": [
+      "main_qmix",
+      "anchor_main_qmix_g2"
+    ],
+    "games": 211,
+    "steps": 83389,
+    "paradigm": "CTDE"
+  },
+  {
+    "generation": 5,
+    "policy": "exploiter_main_qmix_g2",
+    "slot": "Team 3",
+    "opponents": [
+      "main_vdn",
+      "main_ctde"
+    ],
+    "games": 193,
+    "steps": 83417,
+    "paradigm": "QMIX"
+  },
+  {
+    "generation": 5,
+    "policy": "exploiter_main_ctde_g4",
+    "slot": "Team 1",
+    "opponents": [
+      "main_vdn",
+      "main_qmix"
+    ],
+    "games": 161,
+    "steps": 85073,
+    "paradigm": "CTDE"
+  },
+  {
+    "generation": 6,
+    "policy": "main_qmix",
+    "slot": "Team 1",
+    "opponents": [
+      "main_ctde",
+      "main_vdn"
+    ],
+    "games": 185,
+    "steps": 83466,
+    "paradigm": "QMIX"
+  },
+  {
+    "generation": 6,
+    "policy": "main_vdn",
+    "slot": "Team 2",
+    "opponents": [
+      "main_ctde",
+      "anchor_main_ctde_g4"
+    ],
+    "games": 160,
+    "steps": 84234,
+    "paradigm": "VDN"
+  },
+  {
+    "generation": 6,
+    "policy": "main_ctde",
+    "slot": "Team 3",
+    "opponents": [
+      "anchor_main_qmix_g2",
+      "anchor_main_ctde_g4"
+    ],
+    "games": 275,
+    "steps": 83498,
+    "paradigm": "CTDE"
+  },
+  {
+    "generation": 6,
+    "policy": "exploiter_main_qmix_g2",
+    "slot": "Team 1",
+    "opponents": [
+      "main_qmix",
+      "main_vdn"
+    ],
+    "games": 91,
+    "steps": 84932,
+    "paradigm": "QMIX"
+  },
+  {
+    "generation": 6,
+    "policy": "exploiter_main_ctde_g4",
+    "slot": "Team 2",
+    "opponents": [
+      "main_qmix",
+      "main_vdn"
+    ],
+    "games": 139,
+    "steps": 83508,
+    "paradigm": "CTDE"
+  }
+]
