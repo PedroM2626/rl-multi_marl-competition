@@ -250,7 +250,8 @@ Transitions record the joint observations, actions, scalar team reward, and glob
 $$(\mathbf{o}_t, \mathbf{a}_t, r_t, \mathbf{o}_{t+1}, s_t, s_{t+1}, d_t, \mathbf{m}_t, \mathbf{m}_{t+1})$$
 where $\mathbf{m}_t, \mathbf{m}_{t+1} \in \{0, 1\}^N$ indicate alive agents at steps $t$ and $t+1$ (fixed in
 [A-61](11_code_audit.md#qmix-and-vdn-targets-used-the-current-mask-and-treated-timeouts-as-terminal); the committed
-item-19 checkpoints predate this fix).
+item-19 checkpoints predate this fix). At a timeout, the final replay entry still reuses the pre-action
+observations, state and alive mask for the next step ([A-64](11_code_audit.md#timeout-bootstrap)).
 
 To prevent overestimation bias, Double Q-learning decouples action selection from action evaluation:
 1. **Action Selection** uses the online agent network:

@@ -44,8 +44,8 @@ Honest summary of what is finished and what is not:
 | Checkpoints committed | yes — newly versioned, and loadable by the current code | yes, re-promoted from the study |
 | Historical PyTorch training replay | verified | verified with `--no-mlflow` |
 | Current JAX/Rust training replay | the whole study re-trained on it, 10 seeds ([§ 8.14](docs/08_results.md#v3)): the null reproduces, the leader changes | same |
-| QMIX / VDN value factorisation | implemented and unit-tested; **compared with CTDE under the study's protocol** (10 seeds × 500k steps, slots rotated, parameters matched and at width 128): CTDE leads, the lead clears Bonferroni at width 128 and not at matched parameters, QMIX and VDN do not separate; their hyperparameters were not tuned ([§ 8.16](docs/08_results.md#qmix-benchmark)) | shared |
-| Structured league (Elo, payoff matrix, PFSP, Nash solver) | implemented and unit-tested; the campaign script checks the bookkeeping over untrained controllers and **trains no policy across generations**, so no league result exists ([§ 8.17](docs/08_results.md#league-benchmark)) | shared |
+| QMIX / VDN value factorisation | In the [published comparison](docs/08_results.md#qmix-benchmark) (10 seeds × 500k steps), CTDE's lead cleared Bonferroni only at width 128. QMIX and VDN did not separate. These untuned runs predate the A-61 target fixes. [A-64](docs/11_code_audit.md#timeout-bootstrap) remains open before a rerun. | shared |
+| Structured league (Elo, payoff matrix, PFSP, Nash solver) | The script now carries weights across generations, trains exploiters and freezes anchors. The [committed run](docs/08_results.md#league-benchmark) tested ratings over untrained controllers. A full training campaign is pending. | shared |
 | Study with every docs/10 remedy on (v3) | 10 seeds × 500k steps: between-seed SD halved for all six arms, CTDE above CTE on all ten seeds (*p* = 0.002) ([§ 8.14](docs/08_results.md#v3)) | 10 seeds, nothing separates |
 | Which remedy does it | `SPAWN_CYCLE_PER_MATCH` and `ARENA_LAYOUT=symmetric` one at a time, 10 seeds each, then the same checkpoints re-read with the key flipped in the evaluation only: both act through the held-out readout, neither through training ([§ 8.14](docs/08_results.md#which-remedy)) | same |
 | v3 checkpoints on the opponent scales | versioned, and played on the round-robin (30,000 matches, 12 of 15 pairs separate, CTDE-Comm fifth), the random and the scripted scale ([§ 8.14](docs/08_results.md#v3-pools)) | same |
@@ -442,7 +442,8 @@ Both trees ship the same layout; `exp. 1` and `exp. 2` below mean "in each tree'
 
 | Path | Contents | Versioned |
 |---|---|---|
-| `data/checkpoints/team_N_<paradigm>.pt` | `{paradigm, actor, critic}` state dicts, one promoted replicate | yes, both |
+| `data/checkpoints/team_N_<paradigm>.npz` | promoted weights loaded by the JAX runtime | yes, both |
+| `data/checkpoints/team_N_<paradigm>.pt` | historical PyTorch checkpoints for the same replicate | yes, both |
 | `data/metrics/team_match_metrics.csv` | one row per team per recorded match | yes, both |
 | `data/metrics/agent_match_metrics.csv` | one row per agent per recorded match | yes, both |
 | `data/metrics/trajectory_metrics.csv` | one row per team per simulation step | yes, both |

@@ -159,7 +159,7 @@ does and does not guarantee.
 python main.py
 ```
 
-Loads `data/checkpoints/team_N_<paradigm>.pt` and runs the arena with greedy actions. Which paradigm is in
+Loads `data/checkpoints/team_N_<paradigm>.npz` and runs the arena with greedy actions. Which paradigm is in
 which slot is `RANDOM_SEED % 3`; at the shipped value of 2 the promoted replicate (seed 2, rotation 2) maps
 Team 1 → red / CTDE-Comm, Team 2 → blue / CTDE-VD, Team 3 → green / CTDE-CAC, and the legend panel and
 obstacle colours are built from the live variant rather than hard-coded. Orbit with `EditorCamera`;

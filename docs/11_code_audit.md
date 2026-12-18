@@ -1993,3 +1993,39 @@ their arena slot, extracts and reloads weights across generations, trains exploi
 opponents and anchors, and rotates slots across blocks. Pinned by `tests/test_league_training.py` and
 `tests/test_league_campaign.py` (which also asserts zero aim warnings). The committed `results/league_campaign/`
 directory stays the earlier mechanics check; running a full study-scale league campaign remains open item 18.
+
+## QMIX and VDN bootstrap from stale state at timeout <a name="timeout-bootstrap"></a>
+
+**A-64 · MED · OPEN**
+
+A-61 enabled bootstrapping for survivors. On ordinary steps, `QMixTeamController.update` gets the next
+observation from the next decision. At timeout there is no next decision. `finish_episode` copies
+`_prev_step` into both sides of the transition, including the alive mask. A last-step casualty can
+therefore still contribute to the surviving team's target. The existing truncation test checks the
+done flag and a mask with three survivors, so it misses a change in state.
+
+Run this from the repository root with the default observation settings to isolate one clock timeout.
+
+```python
+import numpy as np
+from scripts.train_qmix_study import ArenaSimulation, build_study_controllers, resolve_device
+
+teams = build_study_controllers(42, resolve_device())
+sim = ArenaSimulation(seed=42, controllers=teams, domain_randomization=False, load_checkpoints=False)
+sim.reset_match()
+sim.match_time = sim.match_variant.match_duration_seconds - 0.04
+assert sim.step(0.05)
+sim.finish_match()
+for team in ("Team 1", "Team 2"):
+    ctrl = teams[team]
+    replay = ctrl.buffer
+    scale = sim.match_variant.arena_size * 0.5
+    final = ctrl.build_global_features(sim.build_snapshots(), scale, {}, 0).astype(np.float32)
+    print(ctrl.paradigm, replay.dones[0], np.array_equal(replay.states[0], replay.next_states[0]),
+          np.max(abs(final - replay.next_states[0])))
+```
+
+Both mixers returned `0.0 True 0.09528067` after the paradigm name on Windows with Python 3.10.11.
+The last number should be zero. Pass the final snapshot through the same feature builder used for
+decisions without sampling another action. Test a timeout with movement and one with a last-step death
+before repeating item 19. The effect on win rates has not been measured.
